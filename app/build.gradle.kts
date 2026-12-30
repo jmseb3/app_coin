@@ -61,7 +61,6 @@ kotlin {
 dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.activity.ktx)
 
     implementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -82,7 +81,6 @@ dependencies {
 
     //Room
     implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     testImplementation(libs.room.testing)
 
@@ -101,7 +99,7 @@ dependencies {
 
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime)
 
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
