@@ -7,19 +7,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun DeleteDialog(
+fun ConfirmDialog(
+    message: String,
+    confirmText: String,
     onDismissRequest: () -> Unit,
     action: () -> Unit
 ) {
     DialogBase(
         onDismissRequest = onDismissRequest,
-        title = "정말 삭제하시겠습니까?"
+        title = message
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ){
             DialogButton(
-                text = "삭제",
+                text = confirmText,
                 modifier = Modifier.weight(1f)
             ) {
                 action()

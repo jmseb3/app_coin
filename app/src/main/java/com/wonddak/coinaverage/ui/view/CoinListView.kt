@@ -19,6 +19,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,7 +43,7 @@ import com.wonddak.coinaverage.room.CoinInfo
 import com.wonddak.coinaverage.room.CoinInfoAndCoinDetail
 import com.wonddak.coinaverage.toFormat
 import com.wonddak.coinaverage.ui.common.CommonText
-import com.wonddak.coinaverage.ui.dialog.DeleteDialog
+import com.wonddak.coinaverage.ui.dialog.ConfirmDialog
 import com.wonddak.coinaverage.ui.dialog.NameDialog
 import com.wonddak.coinaverage.ui.theme.MATCH1
 import com.wonddak.coinaverage.ui.theme.MATCH2
@@ -64,7 +65,7 @@ fun CoinListView(
             .padding(10.dp)
     ) {
         CommonText(
-            text = "종목을 길게 눌러 이름과 종류를 수정할 수 있어요.",
+            text = "종목을 선택하면 매수 기록이 열립니다.",
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
@@ -72,7 +73,7 @@ fun CoinListView(
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(totalCoinList.size) {
+            items(totalCoinList.size, key = { totalCoinList[it].getCoinId() }) {
                 val item = totalCoinList[it]
                 CoinListItem(
                     item = item,
@@ -143,7 +144,7 @@ private fun CoinListItem(
                 CommonText(
                     text = (if (item.coinInfo.isStock) "주식 · " else "코인 · ") + item.coinInfo.coinName,
                     modifier = Modifier
-                        .fillMaxWidth(),
+                        .fillMaxWidth().padding(horizontal = 54.dp, vertical = 12.dp),
                     textAlign = TextAlign.Center,
                     color = MATCH2
                 )
@@ -161,7 +162,7 @@ private fun CoinListItem(
                 }
                 Row {
                     CommonText(
-                        text = "총 매수 량",
+                        text = "총 매수량",
                         modifier = Modifier.weight(1f),
                         color = MATCH2
                     )
@@ -172,6 +173,10 @@ private fun CoinListItem(
                     )
                 }
             }
+            TextButton(
+                modifier = Modifier.align(Alignment.TopStart),
+                onClick = { showNameEditDialog = true }
+            ) { CommonText("수정", color = MATCH2) }
             IconButton(
                 modifier = Modifier.align(Alignment.TopEnd),
                 onClick = {
@@ -187,7 +192,11 @@ private fun CoinListItem(
     }
 
     if (showDeleteDialog) {
-        DeleteDialog(onDismissRequest = { showDeleteDialog = false }) {
+        ConfirmDialog(
+            message = "‘${item.coinInfo.coinName}’ 종목과 모든 매수 기록을 삭제할까요?",
+            confirmText = "삭제",
+            onDismissRequest = { showDeleteDialog = false }
+        ) {
             deleteItem()
         }
     }
