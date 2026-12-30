@@ -125,6 +125,9 @@ private fun MainContent(
 ) {
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    val focus = LocalFocusManager.current
+    var showTrade by remember(item.coinInfo.coinId) { mutableStateOf(false) }
+    if (showTrade) TradeSheet(item) { showTrade = false }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -159,7 +162,7 @@ private fun MainContent(
                 )
                 MainInfoRow(
                     section = "총 매수 량 :",
-                    info = item.getAllCount().toFormat(dec, " 개")
+                    info = item.getAllCount().toFormat(dec, if (item.coinInfo.isStock) " 주" else " 개")
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -216,10 +219,17 @@ private fun MainContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             DialogButton(
-                text = "추가",
+                text = "행 추가",
                 modifier = Modifier.weight(1f)
             ) {
                 actionAdd()
+            }
+            DialogButton(
+                text = "모의 계산",
+                modifier = Modifier.weight(1.25f)
+            ) {
+                focus.clearFocus()
+                showTrade = true
             }
             DialogButton(
                 text = "전체 초기화",
@@ -277,8 +287,10 @@ private fun MainItemRow(
         mutableStateOf(TextFieldValue(item.getCountString()))
     }
 
-    LaunchedEffect(item) {
+    LaunchedEffect(item.coinPrice) {
         price = TextFieldValue(item.getPriceString())
+    }
+    LaunchedEffect(item.coinCount) {
         count = TextFieldValue(item.getCountString())
     }
     fun updateValue(value: TextFieldValue): TextFieldValue? {
@@ -416,7 +428,7 @@ private fun MainItemRow(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.baseline_restore_24),
-                        contentDescription = null,
+                        contentDescription = "매수 기록 $position 초기화",
                         Modifier.size(18.dp),
                         tint = MATCH2
                     )

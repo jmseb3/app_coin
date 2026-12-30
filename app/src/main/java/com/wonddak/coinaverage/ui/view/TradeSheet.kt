@@ -1,0 +1,150 @@
+package com.wonddak.coinaverage.ui.view
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.wonddak.coinaverage.Holding
+import com.wonddak.coinaverage.holding
+import com.wonddak.coinaverage.room.CoinInfoAndCoinDetail
+import com.wonddak.coinaverage.ui.theme.MATCH2
+import java.math.BigDecimal
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
+    val stock = item.coinInfo.isStock
+    val unit = if (stock) "주" else "개"
+    val holding = remember(item) { item.holding() }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var price by rememberSaveable { mutableStateOf("") }
+    var target by rememberSaveable { mutableStateOf("") }
+    var count by rememberSaveable { mutableStateOf("") }
+    var sell by rememberSaveable { mutableStateOf("") }
+    var buyFee by rememberSaveable { mutableStateOf("") }
+    var sellFee by rememberSaveable { mutableStateOf("") }
+
+    ModalBottomSheet(
+        onDismissRequest = close,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Color.White,
+        contentColor = MATCH2
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp).padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(item.coinInfo.coinName, style = MaterialTheme.typography.titleLarge)
+            if (holding == null) {
+                Text("매수가와 매수량을 모두 입력해 주세요. 사용하지 않는 행은 두 칸 모두 비워 두세요.")
+                TextButton(onClick = close) { Text("매수 기록으로 돌아가기") }
+                return@Column
+            }
+            Text("현재 평단 ${holding.average.fmt()}원  ·  보유 ${holding.quantity.fmt()}$unit")
+            PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.White, contentColor = MATCH2) {
+                listOf("목표 평단", "추가 매수", "매도 손익").forEachIndexed { index, title ->
+                    Tab(selected = tab == index, onClick = { tab = index }, text = { Text(title) })
+                }
+            }
+            if (tab == 2) {
+                NumberField("예상 매도가 (원)", sell) { sell = it }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumberField("매수 수수료 (%)", buyFee, Modifier.weight(1f)) { buyFee = it }
+                    NumberField("매도 수수료 (%)", sellFee, Modifier.weight(1f)) { sellFee = it }
+                }
+                Text("전량 매도 기준 · 빈 수수료는 0% · 세금 제외", style = MaterialTheme.typography.bodySmall)
+                SaleResult(holding, sell, buyFee, sellFee)
+            } else {
+                NumberField("추가 매수가 (원)", price) { price = it }
+                if (tab == 0) {
+                    NumberField("목표 평단가 (원)", target) { target = it }
+                } else {
+                    NumberField("추가 매수량 ($unit)", count, integer = stock) { count = it }
+                }
+                Text(
+                    if (stock) "추가 매수는 1주 단위 · 수수료 제외" else "추가 매수량은 소수점 8자리까지 · 수수료 제외",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                val buy = price.toBigDecimalOrNull()
+                val value = (if (tab == 0) target else count).toBigDecimalOrNull()
+                if (buy != null && value != null) {
+                    val amount = if (tab == 0) holding.requiredQuantity(buy, value, stock) else value
+                    when {
+                        buy.signum() <= 0 || value.signum() <= 0 -> Text("0보다 큰 값을 입력해 주세요.")
+                        amount == null -> Text("목표 평단가는 추가 매수가보다 높고 현재 평단가보다 낮아야 합니다.")
+                        tab == 1 && amount.scale() > 8 -> Text("매수량은 소수점 8자리까지 입력해 주세요.")
+                        else -> {
+                            val after = holding.buy(buy, amount)
+                            if (tab == 0) ResultLine("최소 추가 수량", amount.fmt() + unit)
+                            ResultLine("추가 매수 금액", (buy * amount).fmt() + "원")
+                            ResultLine("예상 평단가", after.average.fmt() + "원")
+                            ResultLine("총 보유량", after.quantity.fmt() + unit)
+                            ResultLine("총 매수 금액", after.cost.fmt() + "원")
+                        }
+                    }
+                }
+            }
+            HorizontalDivider()
+            Text("모의 계산 결과는 매수 기록에 저장되지 않습니다.", style = MaterialTheme.typography.bodySmall)
+            Button(onClick = close, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MATCH2)) {
+                Text("닫기")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SaleResult(holding: Holding, sell: String, entry: String, exit: String) {
+    val price = sell.toBigDecimalOrNull() ?: return
+    val buyFee = entry.ifEmpty { "0" }.toBigDecimalOrNull() ?: return
+    val sellFee = exit.ifEmpty { "0" }.toBigDecimalOrNull() ?: return
+    if (buyFee >= 100.toBigDecimal() || sellFee >= 100.toBigDecimal()) {
+        Text("수수료율은 100% 미만으로 입력해 주세요.")
+        return
+    }
+    val result = holding.sell(price, buyFee, sellFee)
+    ResultLine("순손익", result.profit.fmt() + "원")
+    ResultLine("수익률", result.returnRate.toPlainString() + "%")
+    ResultLine("매수·매도 수수료", result.fees.fmt() + "원")
+    ResultLine("매도 후 수령액", result.netProceeds.fmt() + "원")
+}
+
+@Composable
+private fun NumberField(
+    label: String, value: String, modifier: Modifier = Modifier,
+    integer: Boolean = false, update: (String) -> Unit
+) {
+    val pattern = remember(integer) { Regex(if (integer) "[0-9]*" else "[0-9]*[.]?[0-9]*") }
+    OutlinedTextField(
+        value = value,
+        onValueChange = { if (pattern.matches(it)) update(it) },
+        modifier = modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text(label) },
+        keyboardOptions = KeyboardOptions(keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal)
+    )
+}
+
+@Composable
+private fun ResultLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label)
+        Spacer(Modifier.width(12.dp))
+        Text(value, fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun BigDecimal.fmt(): String =
+    DecimalFormat("#,##0.########", DecimalFormatSymbols(Locale.KOREA)).format(this)
