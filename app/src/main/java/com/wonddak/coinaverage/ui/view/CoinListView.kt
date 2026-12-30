@@ -218,7 +218,7 @@ private fun itemPreview() {
     CoinListItem(
         item = CoinInfoAndCoinDetail(
             CoinInfo(null, "메인코인"),
-            listOf(CoinDetail(null, 1, 0.5f, 2.5f))
+            listOf(CoinDetail(null, 1, "0.5".toBigDecimal(), "2.5".toBigDecimal()))
         ),
         dec = Const.DecFormat.Two.dec,
         {}, { _, _ -> }, { return@CoinListItem true }, {}

@@ -1,6 +1,7 @@
 package com.wonddak.coinaverage.room
 
 import androidx.room.*
+import java.math.BigDecimal
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -33,13 +34,13 @@ interface dbDao {
     fun insertCoinDetailData(coinDetail: CoinDetail)
 
     @Query("UPDATE CoinDetail SET coinPrice= :coinPrice,coinCount= :coinCount  WHERE id=:id")
-    fun updateCoinDetail(id: Int, coinPrice: Float, coinCount: Float)
+    fun updateCoinDetail(id: Int, coinPrice: BigDecimal, coinCount: BigDecimal)
 
     @Query("UPDATE CoinDetail SET coinCount= :coinCount  WHERE id=:id")
-    fun updateCoinDetailCount(id: Int, coinCount: Float)
+    fun updateCoinDetailCount(id: Int, coinCount: BigDecimal)
 
     @Query("UPDATE CoinDetail SET coinPrice= :coinPrice  WHERE id=:id")
-    fun updateCoinDetailPrice(id: Int, coinPrice: Float)
+    fun updateCoinDetailPrice(id: Int, coinPrice: BigDecimal)
 
     @Query("DELETE From CoinDetail WHERE coinId=:coinId")
     fun clearCoinDetail(coinId: Int)

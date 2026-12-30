@@ -18,10 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +41,7 @@ import com.wonddak.coinaverage.ui.dialog.DialogButton
 import com.wonddak.coinaverage.ui.theme.MATCH1
 import com.wonddak.coinaverage.ui.theme.MATCH2
 import com.wonddak.coinaverage.viewmodel.CoinViewModel
+import java.math.BigDecimal
 import kotlinx.coroutines.launch
 
 @Composable
@@ -87,8 +88,8 @@ private fun MainContent(
     actionResetAll: () -> Unit,
     actionItemReset: (detailId: Int) -> Unit,
     actionItemDelete: (detailId: Int) -> Unit,
-    actionItemUpdatePrice: (detailId: Int, price: Float) -> Unit,
-    actionItemUpdateCount: (detailId: Int, count: Float) -> Unit,
+    actionItemUpdatePrice: (detailId: Int, price: BigDecimal) -> Unit,
+    actionItemUpdateCount: (detailId: Int, count: BigDecimal) -> Unit,
 ) {
     val context = LocalContext.current
     val listState = rememberLazyListState()
@@ -169,16 +170,8 @@ private fun MainContent(
                                     .show()
                             }
                         },
-                        updatePrice = { price ->
-                            price.ifEmpty { "0" }.toFloatOrNull()?.takeIf { it.isFinite() }?.let {
-                                actionItemUpdatePrice(detailItem.id!!, it)
-                            }
-                        },
-                        updateCount = { count ->
-                            count.ifEmpty { "0" }.toFloatOrNull()?.takeIf { it.isFinite() }?.let {
-                                actionItemUpdateCount(detailItem.id!!, it)
-                            }
-                        },
+                        updatePrice = { actionItemUpdatePrice(detailItem.id!!, it) },
+                        updateCount = { actionItemUpdateCount(detailItem.id!!, it) },
                         onFocus = {
                             scope.launch {
                                 listState.scrollToItem(it)

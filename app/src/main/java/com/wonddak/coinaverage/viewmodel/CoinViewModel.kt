@@ -11,6 +11,7 @@ import com.wonddak.coinaverage.room.CoinDetail
 import com.wonddak.coinaverage.room.CoinInfo
 import com.wonddak.coinaverage.room.CoinInfoAndCoinDetail
 import com.wonddak.coinaverage.util.Config
+import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -145,7 +146,7 @@ class CoinViewModel(
 
     fun updateCoinDetailPrice(
         coinDetailId: Int,
-        coinPrice: Float,
+        coinPrice: BigDecimal,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             db.dbDao()
@@ -155,7 +156,7 @@ class CoinViewModel(
 
     fun updateCoinDetailCount(
         coinDetailId: Int,
-        coinCount: Float,
+        coinCount: BigDecimal,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             db.dbDao()
@@ -165,8 +166,8 @@ class CoinViewModel(
 
     fun updateCoinDetail(
         coinDetailId: Int,
-        coinPrice: Float,
-        coinCount: Float
+        coinPrice: BigDecimal,
+        coinCount: BigDecimal
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             db.dbDao()
@@ -176,7 +177,7 @@ class CoinViewModel(
 
     fun resetCoinDetail(
         coinDetailId: Int,
-    ) = updateCoinDetail(coinDetailId, 0.0f, 0.0f)
+    ) = updateCoinDetail(coinDetailId, BigDecimal.ZERO, BigDecimal.ZERO)
 
     fun deleteCoinDetail(
         coinDetailId: Int

@@ -2,10 +2,12 @@ package com.wonddak.coinaverage
 
 import com.wonddak.coinaverage.room.CoinInfoAndCoinDetail
 import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 
 internal data class Holding(val cost: BigDecimal, val quantity: BigDecimal) {
-    val average: BigDecimal get() = cost.divide(quantity, 12, RoundingMode.HALF_UP)
+    val average: BigDecimal
+        get() = cost.divide(quantity, MathContext(maxOf(34, cost.precision()), RoundingMode.HALF_UP))
 
     fun buy(price: BigDecimal, amount: BigDecimal) =
         Holding(cost + price * amount, quantity + amount)
@@ -40,12 +42,10 @@ internal fun CoinInfoAndCoinDetail.holding(): Holding? {
     var cost = BigDecimal.ZERO
     var quantity = BigDecimal.ZERO
     for (row in coinDetailList) {
-        if (row.coinPrice == 0f && row.coinCount == 0f) continue
-        if (!row.coinPrice.isFinite() || !row.coinCount.isFinite() ||
-            row.coinPrice <= 0 || row.coinCount <= 0) return null
-        val count = row.coinCount.toBigDecimal()
-        cost += row.coinPrice.toBigDecimal() * count
-        quantity += count
+        if (row.coinPrice.signum() == 0 && row.coinCount.signum() == 0) continue
+        if (row.coinPrice.signum() <= 0 || row.coinCount.signum() <= 0) return null
+        cost += row.coinPrice * row.coinCount
+        quantity += row.coinCount
     }
     return if (quantity.signum() > 0) Holding(cost, quantity) else null
 }

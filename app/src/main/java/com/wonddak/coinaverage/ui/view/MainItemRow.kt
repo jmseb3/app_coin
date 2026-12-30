@@ -15,9 +15,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -39,6 +39,7 @@ import com.wonddak.coinaverage.ui.common.CommonTextField
 import com.wonddak.coinaverage.ui.dialog.ConfirmDialog
 import com.wonddak.coinaverage.ui.theme.MATCH1
 import com.wonddak.coinaverage.ui.theme.MATCH2
+import java.math.BigDecimal
 
 @Composable
 internal fun MainItemRow(
@@ -50,8 +51,8 @@ internal fun MainItemRow(
     onFocus: () -> Unit,
     actionReset: () -> Unit,
     actionDelete: () -> Unit,
-    updatePrice: (price: String) -> Unit,
-    updateCount: (count: String) -> Unit
+    updatePrice: (price: BigDecimal) -> Unit,
+    updateCount: (count: BigDecimal) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -89,8 +90,8 @@ internal fun MainItemRow(
             }
         )
     }
-    val priceError = price.text.isNotEmpty() && !price.text.isTradeNumber()
-    val countError = count.text.isNotEmpty() && !count.text.isTradeNumber()
+    val priceValue = price.text.tradeNumber()
+    val countValue = count.text.tradeNumber()
     Card(
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
@@ -117,7 +118,7 @@ internal fun MainItemRow(
                                 val text = price.text
                                 price = price.copy(selection = TextRange(0, text.length))
                             } else {
-                                if (!priceError) updatePrice(price.text)
+                                priceValue?.let(updatePrice)
                             }
                         },
                     color = MATCH2,
@@ -148,7 +149,7 @@ internal fun MainItemRow(
                                 val text = count.text
                                 count = count.copy(selection = TextRange(0, text.length))
                             } else {
-                                if (!countError) updateCount(count.text)
+                                countValue?.let(updateCount)
                             }
                         },
                     color = MATCH2,
@@ -172,7 +173,7 @@ internal fun MainItemRow(
                 )
             }
 
-            if (priceError || countError) {
+            if (priceValue == null || countValue == null) {
                 CommonText("저장할 수 없는 값입니다. 0 이상의 숫자를 입력해 주세요.", color = MATCH2)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -195,9 +196,9 @@ internal fun MainItemRow(
                 MainInfoRow(
                     modifier = Modifier.padding(10.dp),
                     section = "매수 금액",
-                    info = if (priceError || countError) "—" else {
-                        val cost = (price.text.toFloatOrNull() ?: 0f) * (count.text.toFloatOrNull() ?: 0f)
-                        cost.takeIf { it > 0f && it.isFinite() }?.toFormat(dec, "원") ?: "—"
+                    info = if (priceValue == null || countValue == null) "—" else {
+                        val cost = priceValue * countValue
+                        cost.takeIf { it.signum() > 0 }?.toFormat(dec, "원") ?: "—"
                     },
                     color = MATCH2
                 )
@@ -209,5 +210,5 @@ internal fun MainItemRow(
 
 private val tradeNumber = Regex("[0-9]*[.]?[0-9]*")
 
-private fun String.isTradeNumber(): Boolean =
-    tradeNumber.matches(this) && toFloatOrNull()?.isFinite() == true
+private fun String.tradeNumber(): BigDecimal? =
+    if (isEmpty()) BigDecimal.ZERO else takeIf(tradeNumber::matches)?.toBigDecimalOrNull()

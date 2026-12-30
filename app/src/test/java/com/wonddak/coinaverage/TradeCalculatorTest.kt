@@ -44,10 +44,10 @@ class TradeCalculatorTest {
 
     @Test fun emptyRowsAreIgnoredButPartialTradesBlockSimulation() {
         val empty = CoinDetail(1, 1)
-        val coin = CoinInfoAndCoinDetail(CoinInfo(1, "BTC"), listOf(empty, CoinDetail(2, 1, 100f, 0.01f)))
+        val coin = CoinInfoAndCoinDetail(CoinInfo(1, "BTC"), listOf(empty, CoinDetail(2, 1, 100.toBigDecimal(), "0.01".toBigDecimal())))
         assertEquals(1, coin.holding()!!.cost.intValueExact())
         assertNull(coin.copy(coinDetailList = listOf(empty)).holding())
-        assertNull(coin.copy(coinDetailList = coin.coinDetailList + empty.copy(coinCount = 1f)).holding())
+        assertNull(coin.copy(coinDetailList = coin.coinDetailList + empty.copy(coinCount = 1.toBigDecimal())).holding())
     }
 
     @Test fun backupsWithoutAssetTypeRemainCompatible() {

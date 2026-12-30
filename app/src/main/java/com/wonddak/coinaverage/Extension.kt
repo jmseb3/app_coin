@@ -11,24 +11,14 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
 
-fun CoinInfoAndCoinDetail.getTotalPriceSum(): Float {
-    return this.coinDetailList.fold(0f) { acc, coinDetail ->
-        acc + coinDetail.coinPrice * coinDetail.coinCount
-    }
-}
+fun CoinInfoAndCoinDetail.getTotalPriceSum(): BigDecimal =
+    coinDetailList.sumOf { it.coinPrice * it.coinCount }
 
-fun CoinInfoAndCoinDetail.getAllCount(): Float {
-    return this.coinDetailList.fold(0f) { acc, coinDetail ->
-        acc + coinDetail.coinCount
-    }
-}
+fun CoinInfoAndCoinDetail.getAllCount(): BigDecimal = coinDetailList.sumOf { it.coinCount }
 
-fun CoinInfoAndCoinDetail.getAvg(): Float {
-    val totalCount = coinDetailList.sumOf { it.coinCount.toDouble() }
-    if (totalCount == 0.0) return 0f
-
-    val totalPrice = coinDetailList.sumOf { it.coinPrice.toDouble() * it.coinCount }
-    return (totalPrice / totalCount).toFloat()
+fun CoinInfoAndCoinDetail.getAvg(): BigDecimal {
+    val count = getAllCount()
+    return if (count.signum() == 0) BigDecimal.ZERO else Holding(getTotalPriceSum(), count).average
 }
 
 private val lossPercentPattern = Regex("[0-9]*[.]?[0-9]*")
@@ -46,25 +36,20 @@ fun CoinInfoAndCoinDetail.getCoinId(): Int {
     return this.coinInfo.coinId!!
 }
 
-fun CoinDetail.getTotalPrice(): Float {
-    return this.coinPrice * this.coinCount
-}
-
 fun CoinDetail.getPriceString(): String = coinPrice.toEditString()
 
 fun CoinDetail.getCountString(): String = coinCount.toEditString()
 
-private fun Float.toEditString(): String =
-    if (this == 0f || !isFinite()) "" else toBigDecimal().toPlainString()
+private fun BigDecimal.toEditString(): String = if (signum() == 0) "" else toPlainString()
 
-fun Float.toFormat(
+fun BigDecimal.toFormat(
     dec: String,
     prefix: String = ""
 ): String {
     return DecimalFormat(dec).format(this) + prefix
 }
 
-fun Float.toFormat(
+fun BigDecimal.toFormat(
     format: Const.DecFormat,
     prefix: String = ""
 ) = this.toFormat(format.dec, prefix)

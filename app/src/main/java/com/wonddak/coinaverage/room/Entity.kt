@@ -1,6 +1,7 @@
 package com.wonddak.coinaverage.room
 
 import androidx.room.*
+import java.math.BigDecimal
 
 @Entity
 data class CoinInfo(
@@ -10,6 +11,7 @@ data class CoinInfo(
 )
 
 @Entity(
+    indices = [Index("coinId")],
     foreignKeys = [
         ForeignKey(
             entity = CoinInfo::class,
@@ -22,8 +24,8 @@ data class CoinInfo(
 data class CoinDetail(
     @PrimaryKey(autoGenerate = true) val id: Int?,
     val coinId: Int,
-    var coinPrice: Float = 0.0f,
-    var coinCount: Float = 0.0f
+    var coinPrice: BigDecimal = BigDecimal.ZERO,
+    var coinCount: BigDecimal = BigDecimal.ZERO
 )
 
 data class CoinInfoAndCoinDetail(
