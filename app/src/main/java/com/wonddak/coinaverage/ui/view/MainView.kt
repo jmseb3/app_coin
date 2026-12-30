@@ -20,11 +20,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,7 +47,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MainView(
-    viewModel: CoinViewModel
+    viewModel: CoinViewModel,
+    compactInput: Boolean
 ) {
     val nowInfo by viewModel.nowInfo.collectAsState()
     val dec by viewModel.dec.collectAsState()
@@ -56,6 +59,7 @@ fun MainView(
             item,
             dec,
             next,
+            compactInput = compactInput,
             actionAdd = {
                 viewModel.addDetail(item.getCoinId())
             },
@@ -83,6 +87,7 @@ private fun MainContent(
     item: CoinInfoAndCoinDetail,
     dec: String,
     next: Boolean,
+    compactInput: Boolean,
     actionAdd: () -> Unit,
     actionResetAll: () -> Unit,
     actionItemReset: (detailId: Int) -> Unit,
@@ -93,7 +98,7 @@ private fun MainContent(
     val context = LocalContext.current
     val listState = rememberLazyListState()
     val focus = LocalFocusManager.current
-    var showTrade by remember(item.coinInfo.coinId) { mutableStateOf(false) }
+    var showTrade by rememberSaveable(item.coinInfo.coinId) { mutableStateOf(false) }
     if (showTrade) TradeSheet(item) { showTrade = false }
     var resetAll by remember(item.coinInfo.coinId) { mutableStateOf(false) }
     if (resetAll) {
@@ -117,34 +122,16 @@ private fun MainContent(
             modifier = Modifier
                 .weight(1f)
         ) {
-            Column(
-                modifier = Modifier
-                    .border(
-                        width = 2.dp,
-                        color = MATCH1,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MainInfoRow(
-                    section = "평균 매수 단가 :",
-                    info = item.getAvg().toFormat(dec, " 원")
-                )
-                MainInfoRow(
-                    section = "총 매수 금액 :",
-                    info = item.getTotalPriceSum().toFormat(dec, " 원")
-                )
-                MainInfoRow(
-                    section = "총 매수량 :",
-                    info = item.getAllCount().toFormat(dec, if (item.coinInfo.isStock) " 주" else " 개")
-                )
+            val compact = LocalWindowInfo.current.containerDpSize.height < 480.dp
+            if (!compact) {
+                HoldingSummary(item, dec)
+                Spacer(modifier = Modifier.height(10.dp))
             }
-            Spacer(modifier = Modifier.height(10.dp))
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 state = listState
             ) {
+                if (compact) item(key = "summary") { HoldingSummary(item, dec) }
                 val list = item.coinDetailList
                 items(list.size, key = { list[it].id!! }) {
                     val detailItem = list[it]
@@ -172,13 +159,14 @@ private fun MainContent(
                         updateCount = { actionItemUpdateCount(detailItem.id!!, it) },
                         onFocus = {
                             scope.launch {
-                                listState.scrollToItem(it)
+                                listState.scrollToItem(if (compact) it + 1 else it)
                             }
                         }
                     )
                 }
             }
         }
+        if (compactInput) return@Column
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -206,6 +194,33 @@ private fun MainContent(
                 resetAll = true
             }
         }
+    }
+}
+
+@Composable
+private fun HoldingSummary(item: CoinInfoAndCoinDetail, dec: String) {
+    Column(
+        modifier = Modifier
+            .border(
+                width = 2.dp,
+                color = MATCH1,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        MainInfoRow(
+            section = "평균 매수 단가 :",
+            info = item.getAvg().toFormat(dec, " 원")
+        )
+        MainInfoRow(
+            section = "총 매수 금액 :",
+            info = item.getTotalPriceSum().toFormat(dec, " 원")
+        )
+        MainInfoRow(
+            section = "총 매수량 :",
+            info = item.getAllCount().toFormat(dec, if (item.coinInfo.isStock) " 주" else " 개")
+        )
     }
 }
 

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +55,7 @@ fun GraphView() {
     )
     val dec = remember { DecimalFormat("0.00") }
 
-    var input by remember {
+    var input by rememberSaveable {
         mutableStateOf("")
     }
     val percent = remember(input) { input.toRecoveryRate()?.let(dec::format).orEmpty() }

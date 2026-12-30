@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
@@ -28,8 +30,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
@@ -185,7 +192,7 @@ class MainActivity : ComponentActivity() {
                         Const.Nav.Setting -> "설정"
                         else -> selected?.coinInfo?.coinName.orEmpty()
                     }
-                    var showAddDialog by remember {
+                    var showAddDialog by rememberSaveable {
                         mutableStateOf(false)
                     }
                     val rewardTime by viewModel.reward.collectAsState()
@@ -212,12 +219,14 @@ class MainActivity : ComponentActivity() {
                                 })
                         }
                     ) {
+                        val compactInput = LocalWindowInfo.current.containerDpSize.height < 480.dp &&
+                            WindowInsets.ime.getBottom(LocalDensity.current) > 0
                         Scaffold(
                             containerColor = MATCH2,
                             contentWindowInsets = WindowInsets.safeDrawing,
                             snackbarHost = { SnackbarHost(snackbarHostState) },
                             topBar = {
-                                TopAppBarView(
+                                if (!compactInput) TopAppBarView(
                                     title = title,
                                     showAdd = route == Const.Nav.Main || route == Const.Nav.List,
                                     openDrawer = {
@@ -237,7 +246,8 @@ class MainActivity : ComponentActivity() {
                                     .consumeWindowInsets(padding)
                             ) {
                                 if (!adFree) {
-                                    AdvertView()
+                                    // Keep the ad mounted while the landscape keyboard is visible.
+                                    AdvertView(if (compactInput) Modifier.height(0.dp).clipToBounds() else Modifier)
                                 }
                                 NavHost(
                                     navController = navController,
@@ -245,7 +255,7 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     composable(Const.Nav.Main) {
                                         BackOnPressedExitApp()
-                                        MainView(viewModel = viewModel)
+                                        MainView(viewModel = viewModel, compactInput = compactInput)
                                     }
                                     composable(Const.Nav.List) {
                                         CoinListView(viewModel = viewModel) {

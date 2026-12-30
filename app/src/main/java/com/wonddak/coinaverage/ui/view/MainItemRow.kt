@@ -13,10 +13,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,19 +56,13 @@ internal fun MainItemRow(
 ) {
     val focusManager = LocalFocusManager.current
 
-    var price by remember {
+    var price by rememberSaveable(item.id, item.coinPrice, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(item.getPriceString()))
     }
-    var count by remember {
+    var count by rememberSaveable(item.id, item.coinCount, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(item.getCountString()))
     }
 
-    LaunchedEffect(item.coinPrice) {
-        price = TextFieldValue(item.getPriceString())
-    }
-    LaunchedEffect(item.coinCount) {
-        count = TextFieldValue(item.getCountString())
-    }
     var deleting by remember { mutableStateOf(false) }
     var resetting by remember { mutableStateOf(false) }
     if (deleting || resetting) {
