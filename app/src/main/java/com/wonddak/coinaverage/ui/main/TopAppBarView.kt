@@ -16,7 +16,8 @@ import com.wonddak.coinaverage.ui.theme.MATCH2
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopAppBarView(
-    title :String,
+    title: String,
+    showAdd: Boolean,
     openDrawer :() -> Unit,
     addDialog :() -> Unit
 ) {
@@ -24,6 +25,7 @@ fun TopAppBarView(
         title = {
             CommonText(
                 text = title,
+                maxLines = 1,
                 color = MATCH2
             )
         },
@@ -37,7 +39,7 @@ fun TopAppBarView(
             }
         },
         actions = {
-            AnimatedVisibility (title != "설정") {
+            AnimatedVisibility(showAdd) {
                 IconButton(onClick = addDialog) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_baseline_open_in_new_24),

@@ -2,7 +2,8 @@ package com.wonddak.coinaverage.ui.main
 
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -45,11 +46,9 @@ fun DrawerView(
             .fillMaxHeight()
             .background(Color.White)
             .systemBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(10.dp)
     ) {
-        BackHandler {
-            closeDrawer()
-        }
         CommonText(
             text = "코인·주식 평단 계산기",
             color = MATCH2,
@@ -71,7 +70,7 @@ fun DrawerView(
             closeDrawer()
         }
         NavigationDrawerItem(
-            label = "손절 % 계산기",
+            label = "손실 복구율 계산기",
             res = R.drawable.ic_baseline_bar_chart_24
         ) {
             navigation(Const.Nav.Chart)

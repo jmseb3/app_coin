@@ -45,16 +45,12 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MainView(
-    viewModel: CoinViewModel,
-    updateTitle :(name:String) -> Unit
+    viewModel: CoinViewModel
 ) {
     val nowInfo by viewModel.nowInfo.collectAsState()
     val dec by viewModel.dec.collectAsState()
     val next by viewModel.next.collectAsState()
 
-    androidx.compose.runtime.LaunchedEffect(nowInfo) {
-        nowInfo?.coinInfo?.coinName?.let { updateTitle(it) }
-    }
     nowInfo?.let { item ->
         MainContent(
             item,

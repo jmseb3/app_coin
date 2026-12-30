@@ -15,6 +15,7 @@ import com.wonddak.coinaverage.ui.theme.maple
 fun CommonText(
     text: String,
     textSize: Float? = null,
+    maxLines: Int = Int.MAX_VALUE,
     color: Color = MATCH1,
     textAlign: TextAlign? = null,
     fontWeight: FontWeight? = null,
@@ -22,6 +23,8 @@ fun CommonText(
 ) {
     Text(
         text = text,
+        maxLines = maxLines,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         modifier = modifier,
         fontFamily = maple,
         textAlign = textAlign,

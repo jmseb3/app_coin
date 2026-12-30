@@ -35,6 +35,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
@@ -175,8 +176,14 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    var title by remember {
-                        mutableStateOf("")
+                    val entry by navController.currentBackStackEntryAsState()
+                    val route = entry?.destination?.route
+                    val selected by viewModel.nowInfo.collectAsState()
+                    val title = when (route) {
+                        Const.Nav.List -> "내 종목 목록"
+                        Const.Nav.Chart -> "손실 복구율 계산기"
+                        Const.Nav.Setting -> "설정"
+                        else -> selected?.coinInfo?.coinName.orEmpty()
                     }
                     var showAddDialog by remember {
                         mutableStateOf(false)
@@ -194,11 +201,7 @@ class MainActivity : ComponentActivity() {
                                 navigation = {
                                     navController.navigate(it) {
                                         launchSingleTop = true
-                                        if (it != Const.Nav.Setting) {
-                                            popUpTo(navController.graph.id) {
-                                                inclusive = true
-                                            }
-                                        }
+                                        popUpTo(Const.Nav.Main)
                                     }
                                 })
                         }
@@ -208,6 +211,7 @@ class MainActivity : ComponentActivity() {
                             topBar = {
                                 TopAppBarView(
                                     title = title,
+                                    showAdd = route == Const.Nav.Main || route == Const.Nav.List,
                                     openDrawer = {
                                         scope.launch {
                                             drawerState.open()
@@ -233,24 +237,17 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     composable(Const.Nav.Main) {
                                         BackOnPressedExitApp()
-                                        MainView(viewModel = viewModel) {
-                                            title = it
-                                        }
+                                        MainView(viewModel = viewModel)
                                     }
                                     composable(Const.Nav.List) {
-                                        title = "내 종목 목록"
-                                        BackOnPressedExitApp()
                                         CoinListView(viewModel = viewModel) {
-                                            navController.navigate(Const.Nav.Main)
+                                            navController.popBackStack(Const.Nav.Main, false)
                                         }
                                     }
                                     composable(Const.Nav.Chart) {
-                                        title = "손절 % 계산기"
-                                        BackOnPressedExitApp()
                                         GraphView()
                                     }
                                     composable(Const.Nav.Setting) {
-                                        title = "설정"
                                         SettingView(
                                             viewModel = viewModel
                                         ) {
@@ -270,6 +267,7 @@ class MainActivity : ComponentActivity() {
                             onDismissRequest = { showAddDialog = false },
                         ) { name, isStock ->
                             viewModel.insertCoin(name, isStock)
+                            if (route == Const.Nav.List) navController.popBackStack(Const.Nav.Main, false)
                         }
                     }
                 }
