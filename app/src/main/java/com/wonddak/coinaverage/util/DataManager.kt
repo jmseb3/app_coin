@@ -16,10 +16,7 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import java.io.BufferedReader
-import java.io.FileOutputStream
-import java.io.InputStreamReader
-import java.util.*
+import java.io.IOException
 
 
 class DataManager(
@@ -44,18 +41,18 @@ class DataManager(
         success: () -> Unit = {}
     ) {
         CoroutineScope(Dispatchers.Main).launch {
-            val element = withContext(Dispatchers.IO) {
-                buildJsonObject {
-                    db.dbDao().getAll().let {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val element = buildJsonObject {
                         putJsonArray("data") {
-                            it.forEach {
+                            db.dbDao().getAll().forEach { coin ->
                                 addJsonObject {
-                                    put("name", it.coinInfo.coinName)
+                                    put("name", coin.coinInfo.coinName)
                                     putJsonArray("detail") {
-                                        it.coinDetailList.forEach {
+                                        coin.coinDetailList.forEach { detail ->
                                             addJsonObject {
-                                                put("count", it.coinCount)
-                                                put("price", it.coinPrice)
+                                                put("count", detail.coinCount)
+                                                put("price", detail.coinPrice)
                                             }
                                         }
                                     }
@@ -63,16 +60,12 @@ class DataManager(
                             }
                         }
                     }
+                    val stream = context.contentResolver.openOutputStream(fileUri, "wt")
+                        ?: throw IOException("Unable to open backup file for writing")
+                    stream.use { it.write(element.toString().toByteArray()) }
                 }
             }
-            val bArr = element.toString().toByteArray()
-            runCatching {
-                context.contentResolver.openFileDescriptor(fileUri, "w")?.use { pfd ->
-                    FileOutputStream(pfd.fileDescriptor).use { fos ->
-                        fos.write(bArr)
-                    }
-                }
-            }.onSuccess {
+            result.onSuccess {
                 success()
             }.onFailure {
                 fail()
@@ -104,36 +97,27 @@ class DataManager(
         success: () -> Unit = {}
     ) {
         CoroutineScope(Dispatchers.Main).launch {
-            val st = StringBuilder()
-            context.contentResolver.openInputStream(fileUri)?.use { fis ->
-                BufferedReader(
-                    InputStreamReader(Objects.requireNonNull(fis))
-                ).use { reader ->
-                    var line: String?
-                    while (reader.readLine().also { line = it } != null) {
-                        st.append(line)
-                    }
-                }
-            }
-            val jsonStr = st.toString()
-            runCatching {
-                Json.decodeFromString<SimpleData>(jsonStr).data
-            }.onSuccess {
+            val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    withContext(Dispatchers.IO) {
-                        it.forEach { info ->
-                            var id = db.dbDao().insertCoinInfoData(CoinInfo(null, info.name)).toInt()
-                            info.detail.forEach {
-                                db.dbDao()
-                                    .insertCoinDetailData(CoinDetail(null, id, it.price, it.count))
+                    val stream = context.contentResolver.openInputStream(fileUri)
+                        ?: throw IOException("Unable to open backup file for reading")
+                    val json = stream.bufferedReader().use { it.readText() }
+                    val data = Json.decodeFromString<SimpleData>(json).data
+                    val dao = db.dbDao()
+                    db.runInTransaction {
+                        data.forEach { info ->
+                            val id = dao.insertCoinInfoData(CoinInfo(null, info.name)).toInt()
+                            info.detail.forEach { detail ->
+                                dao.insertCoinDetailData(
+                                    CoinDetail(null, id, detail.price, detail.count)
+                                )
                             }
                         }
                     }
-                }.onSuccess {
-                    success()
-                }.onFailure {
-                    fail()
                 }
+            }
+            result.onSuccess {
+                success()
             }.onFailure {
                 fail()
             }
