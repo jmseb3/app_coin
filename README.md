@@ -23,13 +23,13 @@
 | `ANDROID_KEY_ALIAS` | — | 키 별칭. 생략 시 `coin` |
 | `ANDROID_KEY_PASSWORD` | `KEY_PASSWORD` | 키 비밀번호. JKS 비밀번호와 같으면 생략 가능 |
 
-여러 앱의 키가 같은 JKS에 있다면 `coin` 별칭만 분리합니다. macOS에서 아래 명령을 실행하면 마지막 명령이 Base64 값을 클립보드에 복사합니다. 새 파일은 저장소 밖에 보관하고 비밀번호는 실행 중 프롬프트에 입력합니다.
+macOS에서 프로젝트 루트에서 다음 명령을 실행합니다. 기본 원본은 `keystore/myappkey.jks`이며 다른 JKS 경로를 첫 번째 인자로 지정할 수 있습니다.
 
 ```sh
-keytool -importkeystore -srckeystore keystore/myappkey.jks -srcalias coin \
-  -destkeystore "$HOME/coin-upload.jks" -deststoretype JKS
-base64 -i "$HOME/coin-upload.jks" | tr -d '\n' | pbcopy
+./keystore/encode-upload-key.sh
 ```
+
+원본 비밀번호와 GitHub용 새 비밀번호를 입력하면 스크립트가 `coin` 키만 임시 JKS로 분리하고 Base64 값을 클립보드에 복사합니다. `ANDROID_KEYSTORE_BASE64`에 붙여넣은 뒤 클립보드를 비우세요. 새 비밀번호는 JKS와 키에 공통으로 적용되므로 `ANDROID_KEYSTORE_PASSWORD`에만 등록하면 됩니다. 기존 `ANDROID_KEY_PASSWORD` 또는 `KEY_PASSWORD`가 있다면 같은 값으로 맞추세요.
 
 ### GitHub Actions 임시 인증
 
