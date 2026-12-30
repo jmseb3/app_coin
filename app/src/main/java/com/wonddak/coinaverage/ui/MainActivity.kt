@@ -1,12 +1,15 @@
 package com.wonddak.coinaverage.ui
 
 import android.app.AlertDialog
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
@@ -127,9 +130,12 @@ class MainActivity : ComponentActivity() {
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         installSplashScreen().setKeepOnScreenCondition { keep }
-        WindowCompat.enableEdgeToEdge(window)
+        super.onCreate(savedInstanceState)
+        // Android 15+ enforces edge-to-edge for this target SDK.
+        if (Build.VERSION.SDK_INT < 35) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+        }
 
         initViewModel()
         initAppUpdater()
@@ -214,6 +220,8 @@ class MainActivity : ComponentActivity() {
                         }
                     ) {
                         Scaffold(
+                            containerColor = MATCH2,
+                            contentWindowInsets = WindowInsets.safeDrawing,
                             snackbarHost = { SnackbarHost(snackbarHostState) },
                             topBar = {
                                 TopAppBarView(
@@ -233,7 +241,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(padding)
-                                    .background(MATCH2)
+                                    .consumeWindowInsets(padding)
                             ) {
                                 if (!adFree) {
                                     AdvertView()
