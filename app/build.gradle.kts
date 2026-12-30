@@ -26,8 +26,8 @@ android {
             requireNotNull(value.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }) {
                 "playVersionCode must be an integer from 1 to 2100000000."
             }
-        } ?: 31
-        versionName = "5.2.0"
+        } ?: 32
+        versionName = "5.0.0"
 
         testInstrumentationRunner ="androidx.test.runner.AndroidJUnitRunner"
     }
