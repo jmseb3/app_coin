@@ -1,0 +1,51 @@
+ROOT = File.expand_path("..", __dir__)
+AAB = File.join(ROOT, "app/build/outputs/bundle/release/app-release.aab")
+MAPPING = File.join(ROOT, "app/build/outputs/mapping/release/mapping.txt")
+
+platform :android do
+  desc "Test and verify a signed release AAB without publishing to Google Play"
+  lane :build do
+    number = ENV.fetch("BUILD_NUMBER", "")
+    args = [File.join(ROOT, "gradlew"), "--no-daemon", ":app:testDebugUnitTest", ":app:bundleRelease"]
+    unless number.empty?
+      unless number.match?(/\A[0-9]+\z/) && (1..2_100_000_000).cover?(number.to_i)
+        UI.user_error!("build_number must be an integer between 1 and 2100000000")
+      end
+      args << "-PplayVersionCode=#{number}"
+    end
+    args.concat(["-x", ":app:uploadCrashlyticsMappingFileRelease"]) unless is_ci
+    Dir.chdir(ROOT) { sh(*args) }
+    UI.user_error!("Missing release AAB or mapping.txt") unless File.size?(AAB) && File.size?(MAPPING)
+    result = sh("jarsigner", "-J-Duser.language=en", "-verify", AAB, log: false)
+    UI.user_error!("Release AAB signature verification failed") unless result.include?("jar verified.")
+    AAB
+  end
+
+  private_lane :publish do |options|
+    credentials = ENV.delete("PLAY_STORE_SERVICE_ACCOUNT_JSON")
+    UI.user_error!("Missing PLAY_STORE_SERVICE_ACCOUNT_JSON") if credentials.to_s.empty?
+    upload_to_play_store(
+      package_name: "com.wonddak.coinaverage",
+      json_key_data: credentials,
+      aab: build,
+      mapping: MAPPING,
+      track: options.fetch(:track),
+      release_status: "completed",
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc "Build and upload to Google Play internal testing"
+  lane :internal do
+    publish(track: "internal")
+  end
+
+  desc "Build and upload to Google Play production"
+  lane :production do
+    publish(track: "production")
+  end
+end

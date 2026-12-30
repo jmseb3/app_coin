@@ -25,7 +25,7 @@ def signingAliases = [
         mtManagerSigning: "mtmanager",
         LoaCellSigning  : "loaCell",
         boardgameSigning: "boardgame",
-        coinSigning     : "coin",
+        coinSigning     : System.getenv("ANDROID_KEY_ALIAS") ?: "coin",
         mathSigning     : "math",
         boasSigning     : "boas",
         allMaGoSigning  : "allmago",

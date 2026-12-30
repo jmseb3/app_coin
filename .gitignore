@@ -57,6 +57,10 @@ freeline/
 freeline_project_description.json
 
 # fastlane
+.bundle/
+vendor/bundle/
+fastlane/.env*
+fastlane/README.md
 fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots
