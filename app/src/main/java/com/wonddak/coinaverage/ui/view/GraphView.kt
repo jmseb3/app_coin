@@ -14,11 +14,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Divider
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.wonddak.coinaverage.toRecoveryRate
 import com.wonddak.coinaverage.ui.common.CommonTextField
 import com.wonddak.coinaverage.ui.theme.MATCH1
 import com.wonddak.coinaverage.ui.theme.MATCH2
@@ -56,31 +55,12 @@ fun GraphView() {
         "80%", "400%",
         "90%", "900%"
     )
-    val dec = DecimalFormat("###.00")
+    val dec = remember { DecimalFormat("0.00") }
 
     var input by remember {
         mutableStateOf("")
     }
-    var percent by remember {
-        mutableStateOf("")
-    }
-    LaunchedEffect(input) {
-        runCatching {
-            if (input.isEmpty()) {
-                percent = ""
-            } else if (input.toFloat() >= 100) {
-                Toast.makeText(context, "손실은 100%보다 클수 없습니다", Toast.LENGTH_SHORT).show()
-                input = ""
-            } else {
-                val minusPer = input.toFloat() / 100
-                val data = dec.format((minusPer / (1 - minusPer)) * 100)
-                percent = data.toString()
-            }
-        }.onFailure {
-            input = ""
-            Toast.makeText(context, "숫자만 입력해주세요", Toast.LENGTH_SHORT).show()
-        }
-    }
+    val percent = remember(input) { input.toRecoveryRate()?.let(dec::format).orEmpty() }
 
     Column(
         modifier = Modifier
@@ -90,21 +70,17 @@ fun GraphView() {
     ) {
         CommonTextField(
             value = input,
-            onValueChange = {
-                input = if (it.isEmpty()) {
-                    ""
+            onValueChange = { value ->
+                if (value.isEmpty() || value == "." || value.toRecoveryRate() != null) {
+                    input = value
                 } else {
-                    when (it.toFloatOrNull()) {
-                        null -> {
-                            input
-                        }
-
-                        else -> it
-                    }
+                    input = ""
+                    Toast.makeText(context, "손실률은 0% 이상 100% 미만으로 입력해 주세요.", Toast.LENGTH_SHORT)
+                        .show()
                 }
             },
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
+                keyboardType = KeyboardType.Decimal,
                 imeAction = ImeAction.Done
             ),
             labelText = title1,

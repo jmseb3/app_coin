@@ -168,7 +168,7 @@ private fun MainContent(
                 state = listState
             ) {
                 val list = item.coinDetailList
-                items(list.size) {
+                items(list.size, key = { list[it].id!! }) {
                     val detailItem = list[it]
                     val leftImeAction = if (next) ImeAction.Next else ImeAction.Done
                     val rightImeAction =
@@ -191,12 +191,12 @@ private fun MainContent(
                             }
                         },
                         updatePrice = { price ->
-                            price.toFloatOrNull()?.let {
+                            price.ifEmpty { "0" }.toFloatOrNull()?.takeIf { it.isFinite() }?.let {
                                 actionItemUpdatePrice(detailItem.id!!, it)
                             }
                         },
                         updateCount = { count ->
-                            count.toFloatOrNull()?.let {
+                            count.ifEmpty { "0" }.toFloatOrNull()?.takeIf { it.isFinite() }?.let {
                                 actionItemUpdateCount(detailItem.id!!, it)
                             }
                         },
@@ -350,7 +350,7 @@ private fun MainItemRow(
                         }
                     },
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
+                        keyboardType = KeyboardType.Decimal,
                         imeAction = leftImeAction
                     ),
                     keyboardActions = KeyboardActions(
@@ -385,7 +385,7 @@ private fun MainItemRow(
                         }
                     },
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
+                        keyboardType = KeyboardType.Decimal,
                         imeAction = rightImeAction
                     ),
                     keyboardActions = KeyboardActions(
