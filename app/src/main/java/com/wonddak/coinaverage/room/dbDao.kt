@@ -18,8 +18,8 @@ interface dbDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertCoinInfoData(coinInfo: CoinInfo): Long
 
-    @Query("UPDATE CoinInfo SET coinName=:coinName WHERE coinId=:coinId")
-    fun updateCoinInfoName(coinId: Int, coinName: String)
+    @Query("UPDATE CoinInfo SET coinName=:coinName, isStock=:isStock WHERE coinId=:coinId")
+    fun updateCoinInfo(coinId: Int, coinName: String, isStock: Boolean)
 
     @Query("DELETE FROM CoinInfo WHERE coinId =:id")
     fun deleteCoinInfoById(id: Int)

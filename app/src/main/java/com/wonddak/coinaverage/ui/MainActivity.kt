@@ -238,7 +238,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                     composable(Const.Nav.List) {
-                                        title = "내 코인 리스트"
+                                        title = "내 종목 목록"
                                         BackOnPressedExitApp()
                                         CoinListView(viewModel = viewModel) {
                                             navController.navigate(Const.Nav.Main)
@@ -268,8 +268,8 @@ class MainActivity : ComponentActivity() {
                         NameDialog(
                             coinInfoAndCoinDetail = null,
                             onDismissRequest = { showAddDialog = false },
-                        ) { name ->
-                            viewModel.insertCoin(name)
+                        ) { name, isStock ->
+                            viewModel.insertCoin(name, isStock)
                         }
                     }
                 }

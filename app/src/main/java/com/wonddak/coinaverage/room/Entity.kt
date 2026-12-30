@@ -6,6 +6,7 @@ import androidx.room.*
 data class CoinInfo(
     @PrimaryKey(autoGenerate = true) var coinId: Int?,
     var coinName: String,
+    @ColumnInfo(defaultValue = "0") val isStock: Boolean = false,
 )
 
 @Entity(

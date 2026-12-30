@@ -99,10 +99,10 @@ class CoinViewModel(
         }
     }
 
-    fun insertCoin(name: String) {
+    fun insertCoin(name: String, isStock: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             val id = db.runInTransaction<Int> {
-                val coinId = db.dbDao().insertCoinInfoData(CoinInfo(null, name)).toInt()
+                val coinId = db.dbDao().insertCoinInfoData(CoinInfo(null, name, isStock)).toInt()
                 insertEmptyDetails(coinId)
                 coinId
             }
@@ -110,9 +110,9 @@ class CoinViewModel(
         }
     }
 
-    fun updateCoinName(coinId: Int, name: String) {
+    fun updateCoin(coinId: Int, name: String, isStock: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            db.dbDao().updateCoinInfoName(coinId, name)
+            db.dbDao().updateCoinInfo(coinId, name, isStock)
         }
     }
 

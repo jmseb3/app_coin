@@ -64,7 +64,7 @@ fun CoinListView(
             .padding(10.dp)
     ) {
         CommonText(
-            text = "길게 눌러서 이름 수정이 가능합니다.",
+            text = "종목을 길게 눌러 이름과 종류를 수정할 수 있어요.",
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
@@ -81,8 +81,8 @@ fun CoinListView(
                         viewModel.setId(item.getCoinId())
                         moveToMain()
                     },
-                    clickLongItem = { name ->
-                        viewModel.updateCoinName(item.getCoinId(), name)
+                    clickLongItem = { name, isStock ->
+                        viewModel.updateCoin(item.getCoinId(), name, isStock)
                     },
                     deleteRequest = {
                         if (totalCoinList.size <= 1) {
@@ -107,7 +107,7 @@ private fun CoinListItem(
     item: CoinInfoAndCoinDetail,
     dec: String,
     clickItem: () -> Unit,
-    clickLongItem: (name: String) -> Unit,
+    clickLongItem: (name: String, isStock: Boolean) -> Unit,
     deleteRequest: () -> Boolean,
     deleteItem: () -> Unit
 ) {
@@ -141,7 +141,7 @@ private fun CoinListItem(
                     .padding(10.dp)
             ) {
                 CommonText(
-                    text = item.coinInfo.coinName,
+                    text = (if (item.coinInfo.isStock) "주식 · " else "코인 · ") + item.coinInfo.coinName,
                     modifier = Modifier
                         .fillMaxWidth(),
                     textAlign = TextAlign.Center,
@@ -166,7 +166,7 @@ private fun CoinListItem(
                         color = MATCH2
                     )
                     CommonText(
-                        text = item.getAllCount().toFormat(dec, "개"),
+                        text = item.getAllCount().toFormat(dec, if (item.coinInfo.isStock) "주" else "개"),
                         modifier = Modifier.weight(3f),
                         color = MATCH2
                     )
@@ -180,7 +180,7 @@ private fun CoinListItem(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_baseline_clear_24),
-                    contentDescription = null
+                    contentDescription = "${item.coinInfo.coinName} 삭제"
                 )
             }
         }
@@ -196,8 +196,8 @@ private fun CoinListItem(
         NameDialog(
             coinInfoAndCoinDetail = item,
             onDismissRequest = { showNameEditDialog = false }
-        ) { name ->
-            clickLongItem(name)
+        ) { name, isStock ->
+            clickLongItem(name, isStock)
         }
     }
 
@@ -212,6 +212,6 @@ private fun itemPreview() {
             listOf(CoinDetail(null, 1, 0.5f, 2.5f))
         ),
         dec = Const.DecFormat.Two.dec,
-        {}, {}, { return@CoinListItem true }, {}
+        {}, { _, _ -> }, { return@CoinListItem true }, {}
     )
 }

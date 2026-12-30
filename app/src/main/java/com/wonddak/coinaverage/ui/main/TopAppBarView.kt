@@ -31,7 +31,7 @@ fun TopAppBarView(
             IconButton(onClick = openDrawer) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_baseline_menu_24),
-                    contentDescription = null,
+                    contentDescription = "메뉴 열기",
                     tint = MATCH2
                 )
             }
@@ -41,7 +41,7 @@ fun TopAppBarView(
                 IconButton(onClick = addDialog) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_baseline_open_in_new_24),
-                        contentDescription = null,
+                        contentDescription = "종목 추가",
                         tint = MATCH2
                     )
                 }

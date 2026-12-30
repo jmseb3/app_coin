@@ -51,7 +51,7 @@ fun DrawerView(
             closeDrawer()
         }
         CommonText(
-            text = "코인 평단 계산 도우미",
+            text = "코인·주식 평단 계산기",
             color = MATCH2,
             modifier = Modifier.padding(10.dp)
         )

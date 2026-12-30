@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,17 +24,22 @@ import com.wonddak.coinaverage.ui.common.CommonTextField
 fun NameDialog(
     coinInfoAndCoinDetail: CoinInfoAndCoinDetail?,
     onDismissRequest: () -> Unit,
-    action: (name: String) -> Unit
+    action: (name: String, isStock: Boolean) -> Unit
 ) {
-    val title = if (coinInfoAndCoinDetail == null) "새 코인 추가" else "수정할 이름을 설정해주세요."
+    val title = if (coinInfoAndCoinDetail == null) "새 종목 추가" else "종목 수정"
     val okText = if (coinInfoAndCoinDetail == null) "추가" else "수정"
     var name by remember {
         mutableStateOf(coinInfoAndCoinDetail?.coinInfo?.coinName ?: "")
     }
+    var isStock by remember { mutableStateOf(coinInfoAndCoinDetail?.coinInfo?.isStock ?: false) }
     DialogBase(
         onDismissRequest = onDismissRequest,
         title = title,
     ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FilterChip(!isStock, { isStock = false }, { Text("코인", color = if (isStock) Color.White else Color.Black) })
+            FilterChip(isStock, { isStock = true }, { Text("주식", color = if (isStock) Color.Black else Color.White) })
+        }
         CommonTextField(
             value = name,
             onValueChange = {
@@ -50,9 +58,9 @@ fun NameDialog(
             DialogButton(
                 okText,
                 modifier = Modifier.weight(1f),
-                enabled = name.isNotEmpty()
+                enabled = name.isNotBlank()
             ) {
-                action(name)
+                action(name.trim(), isStock)
                 onDismissRequest()
             }
             DialogButton(

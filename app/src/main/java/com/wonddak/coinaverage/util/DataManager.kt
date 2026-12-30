@@ -48,6 +48,7 @@ class DataManager(
                             db.dbDao().getAll().forEach { coin ->
                                 addJsonObject {
                                     put("name", coin.coinInfo.coinName)
+                                    if (coin.coinInfo.isStock) put("isStock", true)
                                     putJsonArray("detail") {
                                         coin.coinDetailList.forEach { detail ->
                                             addJsonObject {
@@ -82,7 +83,8 @@ class DataManager(
     @Serializable
     data class SimpleInfo(
         val name: String,
-        val detail: List<SimpleDetail>
+        val detail: List<SimpleDetail>,
+        val isStock: Boolean = false
     )
 
     @Serializable
@@ -106,7 +108,7 @@ class DataManager(
                     val dao = db.dbDao()
                     db.runInTransaction {
                         data.forEach { info ->
-                            val id = dao.insertCoinInfoData(CoinInfo(null, info.name)).toInt()
+                            val id = dao.insertCoinInfoData(CoinInfo(null, info.name, info.isStock)).toInt()
                             info.detail.forEach { detail ->
                                 dao.insertCoinDetailData(
                                     CoinDetail(null, id, detail.price, detail.count)
