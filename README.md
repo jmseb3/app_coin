@@ -43,7 +43,23 @@ bundle install
 bundle exec fastlane android build
 ```
 
-빌드 번호를 지정하려면 `BUILD_NUMBER=32 bundle exec fastlane android build`처럼 실행합니다. 결과는 `app/build/outputs/bundle/release/app-release.aab`에 생성됩니다.
+빌드 번호를 지정하려면 `BUILD_NUMBER=33 bundle exec fastlane android build`처럼 실행합니다. 결과는 `app/build/outputs/bundle/release/app-release.aab`에 생성됩니다. 로컬 서명 비밀번호가 설정돼 있으면 이 앱의 기존 `coin` 별칭을 사용합니다.
+
+### 로컬 Fastlane으로 Google Play에 배포
+
+Play Console의 **사용자 및 권한**에서 서비스 계정에 이 앱의 출시 권한이 있는지 확인합니다. 아래 JSON 경로는 저장소 외부의 실제 키 파일 경로로 바꾸세요. GitHub Actions에 등록한 Secret은 로컬에서 자동으로 불러오지 않습니다.
+
+내부 테스트에 업로드하려면 다음 명령을 사용합니다.
+
+```sh
+PLAY_STORE_SERVICE_ACCOUNT_JSON="$(cat "$HOME/keys/coin-play.json")" bundle exec fastlane android internal
+```
+
+내부 테스트를 통과한 동일한 번들은 Play Console에서 프로덕션으로 승격하세요. 아래 명령은 **새 번들을 프로덕션에 직접 출시**할 때만 사용합니다. 이미 업로드한 버전 코드는 재사용할 수 없습니다.
+
+```sh
+PLAY_STORE_SERVICE_ACCOUNT_JSON="$(cat "$HOME/keys/coin-play.json")" bundle exec fastlane android production
+```
 
 # 실행 화면
 ![1](https://user-images.githubusercontent.com/63912638/131365522-06620291-48ac-424a-b1cd-96c43fdbb502.png)
