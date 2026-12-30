@@ -60,6 +60,7 @@ import com.wonddak.coinaverage.util.AdManager
 import com.wonddak.coinaverage.util.Config
 import com.wonddak.coinaverage.viewmodel.CoinViewModel
 import com.wonddak.coinaverage.viewmodel.CoinViewModelFactory
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -189,6 +190,12 @@ class MainActivity : ComponentActivity() {
                         mutableStateOf(false)
                     }
                     val rewardTime by viewModel.reward.collectAsState()
+                    val rewardEnd = rewardTime + 86_400_000L
+                    var adFree by remember(rewardEnd) { mutableStateOf(rewardEnd > System.currentTimeMillis()) }
+                    LaunchedEffect(rewardEnd) {
+                        delay(rewardEnd - System.currentTimeMillis())
+                        adFree = false
+                    }
                     ModalNavigationDrawer(
                         drawerState = drawerState,
                         drawerContent = {
@@ -228,7 +235,7 @@ class MainActivity : ComponentActivity() {
                                     .padding(padding)
                                     .background(MATCH2)
                             ) {
-                                if (rewardTime == 0L || System.currentTimeMillis() >= rewardTime + 1000 * (60 * 60 * 24)) {
+                                if (!adFree) {
                                     AdvertView()
                                 }
                                 NavHost(
@@ -249,6 +256,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     composable(Const.Nav.Setting) {
                                         SettingView(
+                                            rewardEnd = if (adFree) rewardEnd else null,
                                             viewModel = viewModel
                                         ) {
                                             adManager.showRewardAd {

@@ -1,6 +1,11 @@
 package com.wonddak.coinaverage.ui.view
 
+import android.app.Activity
 import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.wonddak.coinaverage.ui.dialog.ConfirmDialog
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,19 +53,20 @@ import java.text.SimpleDateFormat
 
 @Composable
 fun SettingView(
+    rewardEnd: Long?,
     viewModel: CoinViewModel,
     showReward: () -> Unit
 ) {
-    val rewardTime by viewModel.reward.collectAsState()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MATCH2)
+            .verticalScroll(rememberScrollState())
     ) {
         SectionOption(viewModel)
         SectionData()
-        SectionEtc(rewardTime, showReward)
+        SectionEtc(rewardEnd, showReward)
     }
 }
 
@@ -132,32 +138,34 @@ private fun SectionData() {
 
     val exportLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
             val fileUri = result.data?.data
             if (fileUri == null) {
                 showToast("에러 발생! 올바른 위치를 지정해주세요.")
             } else {
                 dataManager.export(
                     fileUri,
-                    { showToast("저장에 실패하엿습니다.")}
+                    { showToast("저장에 실패했습니다.")}
                 ) {
                     showToast("성공적으로 저장되었습니다.")
                 }
             }
         }
-    val importLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val fileUri = result.data?.data
-            if (fileUri == null) {
-                showToast("에러 발생! 파일을 불러오는데 실패했습니다..",)
-            } else {
-                dataManager.import(
-                    fileUri,
-                    { showToast("데이터를 불러오는데 실패했습니다.") }
-                ) {
-                    showToast("성공적으로 불러왔습니다.")
-                }
+    var pendingFile by remember { mutableStateOf<Uri?>(null) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        pendingFile = it
+    }
+    pendingFile?.let { uri ->
+        ConfirmDialog(
+            message = "백업한 종목을 현재 목록에 추가할까요? 같은 파일을 다시 불러오면 종목이 중복됩니다.",
+            confirmText = "불러오기",
+            onDismissRequest = { pendingFile = null }
+        ) {
+            dataManager.import(uri, { showToast("백업 파일을 불러오지 못했습니다.") }) {
+                showToast("종목을 추가했습니다.")
             }
         }
+    }
 
     SectionView(section = "데이터") {
         SectionRow(
@@ -177,14 +185,9 @@ private fun SectionData() {
         SectionRow(
             painter = painterResource(id = R.drawable.baseline_cloud_download_24),
             text = "불러오기",
-            description = "파일을 불러와 현재 기기에 추가합니다."
+            description = "백업 파일(.cData)의 종목을 현재 목록에 추가합니다."
         ) {
-            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*"
-            }.let { intent ->
-                importLauncher.launch(intent)
-            }
+            importLauncher.launch(arrayOf("*/*"))
         }
     }
 
@@ -192,23 +195,18 @@ private fun SectionData() {
 
 @Composable
 private fun SectionEtc(
-    reward: Long,
+    rewardEnd: Long?,
     showReward: () -> Unit
 ) {
-    val default = "리워드 광고를 시청하고 24시간동안 배너광고없이 사용해 보세요."
-
-    val description = if (reward == 0L) {
-        default
+    val description = if (rewardEnd == null) {
+        "보상형 광고를 시청하면 24시간 동안 배너 광고가 표시되지 않습니다."
     } else {
-        val endTime = reward + 1000 * (60 * 60 * 24)
-        val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-        default + "\n 만료기간 : " + format.format(endTime)
-
+        "광고 제거 종료 시간 " + SimpleDateFormat("yyyy-MM-dd HH:mm").format(rewardEnd)
     }
     SectionView(section = "기타") {
         SectionRow(
             painter = painterResource(id = R.drawable.baseline_ads_click_24),
-            text = "광고보고 배너광고 없애기",
+            text = "광고 보고 배너 숨기기",
             description = description
         ) {
             showReward()
@@ -264,13 +262,12 @@ fun SectionRow(
             tint = MATCH2
         )
         Spacer(modifier = Modifier.width(10.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(
                 text = text,
                 color = MATCH2,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
                 fontFamily = maple
             )
             if (description != null) {
@@ -278,13 +275,11 @@ fun SectionRow(
                     text = description,
                     color = MATCH2,
                     fontSize = 11.sp,
-                    maxLines = 2,
                     fontFamily = maple
                 )
             }
         }
         if (otherContent != null) {
-            Spacer(modifier = Modifier.weight(1f))
             otherContent()
         }
     }
