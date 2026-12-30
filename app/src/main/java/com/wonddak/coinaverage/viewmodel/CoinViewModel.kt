@@ -55,7 +55,7 @@ class CoinViewModel(
     )
 
     val nowInfo: StateFlow<CoinInfoAndCoinDetail?> = totalCoinList.combine(id) { list, id ->
-        list.find { it.coinInfo.coinId == id }
+        list.find { it.coinInfo.coinId == id } ?: list.firstOrNull()
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(),
@@ -101,9 +101,10 @@ class CoinViewModel(
 
     fun insertCoin(name: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val id = db.dbDao().insertCoinInfoData(CoinInfo(null, name)).toInt()
-            repeat(2) {
-                db.dbDao().insertCoinDetailData(CoinDetail(null, id))
+            val id = db.runInTransaction<Int> {
+                val coinId = db.dbDao().insertCoinInfoData(CoinInfo(null, name)).toInt()
+                insertEmptyDetails(coinId)
+                coinId
             }
             setId(id)
         }
@@ -129,10 +130,16 @@ class CoinViewModel(
 
     fun resetCoin(coinId: Int) {
         viewModelScope.launch(Dispatchers.IO) {
-            db.dbDao().clearCoinDetail(coinId)
-            repeat(2) {
-                db.dbDao().insertCoinDetailData(CoinDetail(null, coinId))
+            db.runInTransaction {
+                db.dbDao().clearCoinDetail(coinId)
+                insertEmptyDetails(coinId)
             }
+        }
+    }
+
+    private fun insertEmptyDetails(coinId: Int) {
+        repeat(2) {
+            db.dbDao().insertCoinDetailData(CoinDetail(null, coinId))
         }
     }
 
