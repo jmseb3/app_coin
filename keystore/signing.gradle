@@ -25,7 +25,7 @@ def signingAliases = [
         mtManagerSigning: "mtmanager",
         LoaCellSigning  : "loaCell",
         boardgameSigning: "boardgame",
-        coinSigning     : System.getenv("ANDROID_KEY_ALIAS") ?: "coin",
+        coinSigning     : localProperties.getProperty("STORE_PASSWORD")?.trim() ? "coin" : (System.getenv("ANDROID_KEY_ALIAS") ?: "coin"),
         mathSigning     : "math",
         boasSigning     : "boas",
         allMaGoSigning  : "allmago",
