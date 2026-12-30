@@ -1,7 +1,6 @@
 package com.wonddak.coinaverage.util
 
 import android.app.Activity
-import android.content.Context
 import android.util.Log
 import android.widget.Toast
 import com.google.android.gms.ads.AdError
@@ -21,70 +20,64 @@ class AdManager(
         private const val TAG = "JWH"
     }
 
-    private var adRequest: AdRequest? = null
     private var rewardedAd: RewardedAd? = null
-
+    private var isLoading = false
+    private var isShowing = false
 
     fun initAd() {
-        adRequest = AdRequest.Builder().build()
         MobileAds.initialize(context) {}
+        loadRewardAd()
+    }
+
+    private fun loadRewardAd() {
+        if (isLoading || rewardedAd != null || context.isFinishing || context.isDestroyed) return
+
+        isLoading = true
         RewardedAd.load(
             context,
             context.getString(R.string.reward_ad_unit_id),
-            adRequest!!,
+            AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdFailedToLoad(adError: LoadAdError) {
-                    Log.d("JWH", adError.toString())
-                    rewardedAd = null
+                    isLoading = false
+                    Log.d(TAG, adError.toString())
                 }
 
                 override fun onAdLoaded(ad: RewardedAd) {
-                    Log.d("JWH", "Ad was loaded.")
-                    rewardedAd = ad
-                    rewardedAd?.fullScreenContentCallback = object : FullScreenContentCallback() {
-                        override fun onAdClicked() {
-                            // Called when a click is recorded for an ad.
-                            Log.d(TAG, "Ad was clicked.")
-                        }
-
-                        override fun onAdDismissedFullScreenContent() {
-                            // Called when ad is dismissed.
-                            // Set the ad reference to null so you don't show the ad a second time.
-                            Log.d(TAG, "Ad dismissed fullscreen content.")
-                            rewardedAd = null
-                        }
-
-                        override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                            // Called when ad fails to show.
-                            Log.e(TAG, "Ad failed to show fullscreen content.")
-                            rewardedAd = null
-                        }
-
-                        override fun onAdImpression() {
-                            // Called when an impression is recorded for an ad.
-                            Log.d(TAG, "Ad recorded an impression.")
-                        }
-
-                        override fun onAdShowedFullScreenContent() {
-                            // Called when ad is shown.
-                            Log.d(TAG, "Ad showed fullscreen content.")
-                        }
+                    isLoading = false
+                    if (!context.isFinishing && !context.isDestroyed) {
+                        rewardedAd = ad
                     }
-
                 }
-            })
+            }
+        )
     }
 
     fun showRewardAd(action: (RewardItem) -> Unit) {
-        rewardedAd?.let { ad ->
-            ad.show(
-                context
-            ) { rewardItem ->
-                action(rewardItem)
-            }
-        } ?: run {
-            Log.d("JWH", "The rewarded ad wasn't ready yet.")
+        if (isShowing) return
+
+        val ad = rewardedAd
+        if (ad == null) {
+            loadRewardAd()
             Toast.makeText(context, "현재 준비된 광고가 없습니다.", Toast.LENGTH_SHORT).show()
+            return
         }
+
+        rewardedAd = null
+        isShowing = true
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() {
+                isShowing = false
+                loadRewardAd()
+            }
+
+            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                isShowing = false
+                Log.e(TAG, adError.toString())
+                Toast.makeText(context, "광고를 표시하지 못했습니다.", Toast.LENGTH_SHORT).show()
+                loadRewardAd()
+            }
+        }
+        ad.show(context) { rewardItem -> action(rewardItem) }
     }
 }

@@ -36,12 +36,10 @@ fun AdvertView(modifier: Modifier = Modifier) {
                 AdView(context).apply {
                     setAdSize(AdSize.BANNER)
                     adUnitId = context.getString(R.string.banner_ad_unit_id)
-                    loadAd(
-                        AdRequest.Builder()
-                            .build()
-                    )
+                    loadAd(AdRequest.Builder().build())
                 }
             },
-            update = { it.loadAd(AdRequest.Builder().build()) })
+            onRelease = { it.destroy() },
+        )
     }
 }
