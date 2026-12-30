@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: google-play-release
@@ -25,6 +26,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -53,14 +55,13 @@ jobs:
           ruby-version: "3.3"
           bundler-cache: true
 
-      - name: Build and upload signed bundle
+      - name: Build signed bundle
         env:
           TRACK: ${{ inputs.track }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 || secrets.UPLOAD_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.STORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'coin' }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.KEY_PASSWORD }}
-          PLAY_STORE_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON || secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           case "$TRACK" in
             internal|production) ;;
@@ -68,13 +69,27 @@ jobs:
           esac
           : "${ANDROID_KEYSTORE_BASE64:?Set ANDROID_KEYSTORE_BASE64}"
           : "${STORE_PASSWORD:?Set ANDROID_KEYSTORE_PASSWORD}"
-          : "${PLAY_STORE_SERVICE_ACCOUNT_JSON:?Set PLAY_STORE_SERVICE_ACCOUNT_JSON}"
           umask 077
           export KEYSTORE_FILE="$RUNNER_TEMP/coin-upload.jks"
           trap 'rm -f "$KEYSTORE_FILE"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
           unset ANDROID_KEYSTORE_BASE64
-          bundle exec fastlane android "$TRACK"
+          bundle exec fastlane android build
+
+      - name: Authenticate to Google Play
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT_EMAIL }}
+          create_credentials_file: true
+          export_environment_variables: false
+
+      - name: Upload verified bundle
+        env:
+          TRACK: ${{ inputs.track }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
+        run: bundle exec fastlane android upload track:"$TRACK"
 
       - uses: actions/upload-artifact@v4
         if: always()

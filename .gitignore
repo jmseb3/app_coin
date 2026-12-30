@@ -81,3 +81,5 @@ lint/tmp/
 .abb
 release/
 coin/.idea/misc.xml
+
+gha-creds-*.json

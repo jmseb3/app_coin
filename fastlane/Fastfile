@@ -21,13 +21,27 @@ platform :android do
     AAB
   end
 
-  private_lane :publish do |options|
+  desc "Upload the signed bundle from the build step using temporary credentials"
+  lane :upload do |options|
+    track = options.fetch(:track)
+    UI.user_error!("Unknown Google Play track") unless %w[internal production].include?(track)
+    path = ENV.fetch("GOOGLE_APPLICATION_CREDENTIALS")
+    UI.user_error!("Missing Google credentials file") unless File.file?(path)
+    publish(track: track, auth: { json_key: path })
+  end
+
+  private_lane :build_and_publish do |options|
     credentials = ENV.delete("PLAY_STORE_SERVICE_ACCOUNT_JSON")
     UI.user_error!("Missing PLAY_STORE_SERVICE_ACCOUNT_JSON") if credentials.to_s.empty?
+    build
+    publish(track: options.fetch(:track), auth: { json_key_data: credentials })
+  end
+
+  private_lane :publish do |options|
     upload_to_play_store(
       package_name: "com.wonddak.coinaverage",
-      json_key_data: credentials,
-      aab: build,
+      **options.fetch(:auth),
+      aab: AAB,
       mapping: MAPPING,
       track: options.fetch(:track),
       release_status: "completed",
@@ -41,11 +55,11 @@ platform :android do
 
   desc "Build and upload to Google Play internal testing"
   lane :internal do
-    publish(track: "internal")
+    build_and_publish(track: "internal")
   end
 
   desc "Build and upload to Google Play production"
   lane :production do
-    publish(track: "production")
+    build_and_publish(track: "production")
   end
 end
