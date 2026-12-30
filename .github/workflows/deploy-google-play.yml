@@ -35,6 +35,9 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      - name: Install Android SDK 37.1
+        run: sdkmanager 'platforms;android-37.1'
+
       - name: Test and build signed bundle
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}

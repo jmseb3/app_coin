@@ -13,7 +13,9 @@ plugins {
 apply("../keystore/signing.gradle")
 
 android {
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     namespace = "com.wonddak.coinaverage"
 
     defaultConfig {
@@ -57,7 +59,7 @@ kotlin {
 }
 
 dependencies {
-    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.appcompat:appcompat:1.8.0")
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.activity.ktx)
 
@@ -75,8 +77,8 @@ dependencies {
 
 
     implementation(libs.play.services.ads)
-    implementation("com.unity3d.ads:unity-ads:4.16.5")
-    implementation("com.google.ads.mediation:unity:4.17.0.0")
+    implementation("com.unity3d.ads:unity-ads:4.22.0")
+    implementation("com.google.ads.mediation:unity:4.22.0.0")
 
     //Room
     implementation(libs.room.runtime)
@@ -102,8 +104,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
     testImplementation("junit:junit:4.13.2")
-    androidTestImplementation("androidx.test.ext:junit:1.1.5")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 
 
 }

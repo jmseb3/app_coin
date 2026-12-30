@@ -37,7 +37,10 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
 
     ModalBottomSheet(
         onDismissRequest = close,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+        ),
         containerColor = Color.White,
         contentColor = MATCH2
     ) {
