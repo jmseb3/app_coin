@@ -1,6 +1,5 @@
 package com.wonddak.coinaverage.ui.view
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -38,9 +36,8 @@ import java.text.DecimalFormat
 
 @Composable
 fun GraphView() {
-    val context = LocalContext.current
-    val title1 = "손절매 못한 손실"
-    val title2 = "복구해야할 수익률"
+    val title1 = "손실률"
+    val title2 = "원금 회복에 필요한 수익률"
     val itemList = listOf(
         title1, title2,
         "3%", "3.09%",
@@ -70,15 +67,7 @@ fun GraphView() {
     ) {
         CommonTextField(
             value = input,
-            onValueChange = { value ->
-                if (value.isEmpty() || value == "." || value.toRecoveryRate() != null) {
-                    input = value
-                } else {
-                    input = ""
-                    Toast.makeText(context, "손실률은 0% 이상 100% 미만으로 입력해 주세요.", Toast.LENGTH_SHORT)
-                        .show()
-                }
-            },
+            onValueChange = { input = it },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Decimal,
                 imeAction = ImeAction.Done
@@ -91,6 +80,9 @@ fun GraphView() {
                 )
             },
         )
+        if (input.isNotEmpty() && percent.isEmpty()) {
+            Text("손실률은 0% 이상 100% 미만으로 입력해 주세요.", color = MATCH1)
+        }
         Spacer(modifier = Modifier.height(5.dp))
         CommonTextField(
             value = percent,

@@ -37,6 +37,7 @@ fun CommonTextField(
     )
     OutlinedTextField(
         modifier = modifier,
+        singleLine = true,
         value = value,
         onValueChange = onValueChange,
         keyboardOptions = keyboardOptions,
@@ -76,6 +77,7 @@ fun CommonTextField(
     )
     OutlinedTextField(
         modifier = modifier,
+        singleLine = true,
         value = value,
         onValueChange = onValueChange,
         keyboardOptions = keyboardOptions,
