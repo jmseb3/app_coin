@@ -1,19 +1,20 @@
-name: Deploy to Google Play
+name: Android Google Play
 
 on:
   workflow_dispatch:
     inputs:
+      build_number:
+        description: "versionCode (비우면 프로젝트 설정 사용)"
+        required: false
+        type: string
       track:
-        description: Google Play track
+        description: "Google Play 배포 트랙"
+        required: true
         type: choice
         default: internal
         options:
           - internal
           - production
-      version_code:
-        description: New Google Play version code
-        type: string
-        required: true
 
 permissions:
   contents: read
@@ -23,8 +24,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  deploy:
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BUILD_NUMBER: ${{ inputs.build_number }}
+      FASTLANE_SKIP_UPDATE_CHECK: "true"
+      FASTLANE_OPT_OUT_USAGE: "true"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -33,35 +39,49 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: "25"
 
-      - name: Install Android SDK 37.1
-        run: sdkmanager 'platforms;android-37.1'
+      - uses: android-actions/setup-android@v3
 
-      - name: Test and build signed bundle
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37.1"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - name: Build and upload signed bundle
         env:
-          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          ORG_GRADLE_PROJECT_playVersionCode: ${{ inputs.version_code }}
+          TRACK: ${{ inputs.track }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 || secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'coin' }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+          PLAY_STORE_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON || secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          : "${UPLOAD_KEYSTORE_BASE64:?Set the UPLOAD_KEYSTORE_BASE64 secret}"
-          : "${STORE_PASSWORD:?Set the STORE_PASSWORD secret}"
-          : "${ORG_GRADLE_PROJECT_playVersionCode:?Enter a new version code}"
+          case "$TRACK" in
+            internal|production) ;;
+            *) echo "::error::Unknown Google Play track"; exit 1 ;;
+          esac
+          : "${ANDROID_KEYSTORE_BASE64:?Set ANDROID_KEYSTORE_BASE64}"
+          : "${STORE_PASSWORD:?Set ANDROID_KEYSTORE_PASSWORD}"
+          : "${PLAY_STORE_SERVICE_ACCOUNT_JSON:?Set PLAY_STORE_SERVICE_ACCOUNT_JSON}"
           umask 077
           export KEYSTORE_FILE="$RUNNER_TEMP/coin-upload.jks"
           trap 'rm -f "$KEYSTORE_FILE"' EXIT
-          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
-          unset UPLOAD_KEYSTORE_BASE64
-          bash gradlew --no-daemon :app:testDebugUnitTest
-          bash gradlew --no-daemon :app:bundleRelease
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          unset ANDROID_KEYSTORE_BASE64
+          bundle exec fastlane android "$TRACK"
 
-      - name: Publish signed bundle
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.wonddak.coinaverage
-          releaseFiles: app/build/outputs/bundle/release/app-release.aab
-          mappingFile: app/build/outputs/mapping/release/mapping.txt
-          tracks: ${{ inputs.track }}
-          status: completed
+          name: android-${{ inputs.track }}-${{ inputs.build_number || github.run_id }}
+          path: |
+            app/build/outputs/bundle/release/*.aab
+            app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+          retention-days: 7

@@ -6,16 +6,27 @@
 
 ## Google Play 배포
 
-GitHub 저장소의 **Settings → Secrets and variables → Actions**에서 다음 시크릿을 등록합니다.
+기본 브랜치에 워크플로가 반영되면 **Actions → Android Google Play → Run workflow**에서 실행합니다.
 
-| 이름 | 값 |
-| --- | --- |
-| `UPLOAD_KEYSTORE_BASE64` | Play Console에 등록된 업로드 키의 JKS 파일을 Base64로 인코딩한 값. 키 별칭은 기존 서명 설정에 맞춰 `coin`을 사용합니다. |
-| `STORE_PASSWORD` | JKS 비밀번호 |
-| `KEY_PASSWORD` | `coin` 별칭의 비밀번호. JKS 비밀번호와 같으면 생략합니다. |
-| `PLAY_SERVICE_ACCOUNT_JSON` | Google Play Developer API가 활성화된 프로젝트의 서비스 계정 키 JSON 원문. Play Console에서 앱 `com.wonddak.coinaverage`에 선택한 트랙의 배포 권한을 부여합니다. |
+- `build_number`는 선택 사항입니다. 비우면 `app/build.gradle.kts`의 `versionCode`를 사용합니다. 이미 Play에 올린 번호라면 기존 최대값보다 큰 번호를 입력하세요. 입력값은 이번 빌드에만 적용됩니다.
+- 기본 트랙 `internal`은 내부 테스트용입니다. `production`은 프로덕션 출시를 요청하며 실제 공개 시점은 Play 심사와 게시 설정에 따릅니다.
+- 단위 테스트와 서명 검증을 통과한 AAB와 `mapping.txt`를 업로드합니다. 스토어 설명과 이미지는 변경하지 않습니다. Play 업로드가 실패해도 생성된 파일은 실행 화면의 **Artifacts**에 7일간 보관됩니다.
 
-여러 앱의 키가 같은 JKS에 있다면 `coin` 별칭만 새 파일로 내보내세요. macOS에서는 프로젝트 루트에서 아래 명령을 실행하면 마지막 명령이 Base64 값을 클립보드에 복사합니다. 새 파일은 저장소 밖에 보관하고 비밀번호는 명령 실행 중 프롬프트에 입력합니다.
+### GitHub Actions Secrets
+
+저장소 **Settings → Secrets and variables → Actions**에 등록합니다. 기존 이름으로 등록했다면 중복 등록할 필요가 없습니다. 새 이름의 값을 우선합니다.
+
+| 권장 이름 | 기존 이름 | 값 |
+| --- | --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | `UPLOAD_KEYSTORE_BASE64` | 이 앱의 Play 업로드 키가 들어 있는 JKS 파일을 Base64로 인코딩한 값 |
+| `ANDROID_KEYSTORE_PASSWORD` | `STORE_PASSWORD` | JKS 비밀번호 |
+| `ANDROID_KEY_ALIAS` | — | 키 별칭. 생략 시 `coin` |
+| `ANDROID_KEY_PASSWORD` | `KEY_PASSWORD` | 키 비밀번호. JKS 비밀번호와 같으면 생략 가능 |
+| `PLAY_STORE_SERVICE_ACCOUNT_JSON` | `PLAY_SERVICE_ACCOUNT_JSON` | 서비스 계정 JSON 원문. Base64 변환 없이 등록 |
+
+[Google Play Developer API](https://developers.google.com/android-publisher/getting_started)를 활성화하고 Play Console에서 서비스 계정에 `com.wonddak.coinaverage`의 해당 트랙 출시 권한을 부여합니다.
+
+여러 앱의 키가 같은 JKS에 있다면 `coin` 별칭만 분리합니다. macOS에서 아래 명령을 실행하면 마지막 명령이 Base64 값을 클립보드에 복사합니다. 새 파일은 저장소 밖에 보관하고 비밀번호는 실행 중 프롬프트에 입력합니다.
 
 ```sh
 keytool -importkeystore -srckeystore keystore/myappkey.jks -srcalias coin \
@@ -23,10 +34,16 @@ keytool -importkeystore -srckeystore keystore/myappkey.jks -srcalias coin \
 base64 -i "$HOME/coin-upload.jks" | tr -d '\n' | pbcopy
 ```
 
-`UPLOAD_KEYSTORE_BASE64`에 복사한 값을 붙여 넣고, `STORE_PASSWORD`에는 새 파일의 비밀번호를 입력합니다. 키 비밀번호가 다르면 `KEY_PASSWORD`도 등록합니다. 서비스 계정 JSON은 Base64 변환 없이 등록합니다.
+### 로컬에서 업로드 없이 빌드
 
-기본 브랜치에 워크플로가 반영되면 **Actions → Deploy to Google Play → Run workflow**에서 배포할 브랜치와 Play Console에서 사용한 버전 코드보다 큰 `version_code`를 입력합니다. 기본 트랙은 `internal`입니다. 공개 배포에는 `production`을 선택합니다. 단위 테스트를 통과하면 서명된 AAB와 난독화 매핑 파일을 올립니다. 공개 시점은 Play 심사와 게시 설정에 따릅니다. [Play Developer API 설정](https://developers.google.com/android-publisher/getting_started)
+Ruby 3.3과 Bundler, JDK 25, Android SDK 37.1을 사용합니다. [로컬 서명 설정](keystore/README.md)에 맞춰 `local.properties`를 준비하고 프로젝트 루트에서 실행합니다.
 
+```sh
+bundle install
+bundle exec fastlane android build
+```
+
+빌드 번호를 지정하려면 `BUILD_NUMBER=32 bundle exec fastlane android build`처럼 실행합니다. 결과는 `app/build/outputs/bundle/release/app-release.aab`에 생성됩니다.
 
 # 실행 화면
 ![1](https://user-images.githubusercontent.com/63912638/131365522-06620291-48ac-424a-b1cd-96c43fdbb502.png)
