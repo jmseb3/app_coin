@@ -1,0 +1,64 @@
+name: Deploy to Google Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Google Play track
+        type: choice
+        default: internal
+        options:
+          - internal
+          - production
+      version_code:
+        description: New Google Play version code
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: google-play-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Test and build signed bundle
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_playVersionCode: ${{ inputs.version_code }}
+        run: |
+          : "${UPLOAD_KEYSTORE_BASE64:?Set the UPLOAD_KEYSTORE_BASE64 secret}"
+          : "${STORE_PASSWORD:?Set the STORE_PASSWORD secret}"
+          : "${ORG_GRADLE_PROJECT_playVersionCode:?Enter a new version code}"
+          umask 077
+          export KEYSTORE_FILE="$RUNNER_TEMP/coin-upload.jks"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          unset UPLOAD_KEYSTORE_BASE64
+          bash gradlew --no-daemon :app:testDebugUnitTest
+          bash gradlew --no-daemon :app:bundleRelease
+
+      - name: Publish signed bundle
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.wonddak.coinaverage
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          mappingFile: app/build/outputs/mapping/release/mapping.txt
+          tracks: ${{ inputs.track }}
+          status: completed
