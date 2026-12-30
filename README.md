@@ -6,7 +6,7 @@
 
 ## Google Play 배포
 
-기본 브랜치에 워크플로가 반영되면 **Actions → Android Google Play → Run workflow**에서 실행합니다.
+`main` 브랜치에서만 배포할 수 있습니다. **Actions → Android Google Play → Run workflow**에서 실행합니다.
 
 - `build_number`는 선택 사항입니다. 비우면 `app/build.gradle.kts`의 `versionCode`를 사용합니다. 이미 Play에 올린 번호라면 기존 최대값보다 큰 번호를 입력하세요. 입력값은 이번 빌드에만 적용됩니다.
 - 기본 트랙 `internal`은 내부 테스트용입니다. `production`은 프로덕션 출시를 요청하며 실제 공개 시점은 Play 심사와 게시 설정에 따릅니다.
@@ -22,9 +22,6 @@
 | `ANDROID_KEYSTORE_PASSWORD` | `STORE_PASSWORD` | JKS 비밀번호 |
 | `ANDROID_KEY_ALIAS` | — | 키 별칭. 생략 시 `coin` |
 | `ANDROID_KEY_PASSWORD` | `KEY_PASSWORD` | 키 비밀번호. JKS 비밀번호와 같으면 생략 가능 |
-| `PLAY_STORE_SERVICE_ACCOUNT_JSON` | `PLAY_SERVICE_ACCOUNT_JSON` | 서비스 계정 JSON 원문. Base64 변환 없이 등록 |
-
-[Google Play Developer API](https://developers.google.com/android-publisher/getting_started)를 활성화하고 Play Console에서 서비스 계정에 `com.wonddak.coinaverage`의 해당 트랙 출시 권한을 부여합니다.
 
 여러 앱의 키가 같은 JKS에 있다면 `coin` 별칭만 분리합니다. macOS에서 아래 명령을 실행하면 마지막 명령이 Base64 값을 클립보드에 복사합니다. 새 파일은 저장소 밖에 보관하고 비밀번호는 실행 중 프롬프트에 입력합니다.
 
@@ -33,6 +30,19 @@ keytool -importkeystore -srckeystore keystore/myappkey.jks -srcalias coin \
   -destkeystore "$HOME/coin-upload.jks" -deststoretype JKS
 base64 -i "$HOME/coin-upload.jks" | tr -d '\n' | pbcopy
 ```
+
+### GitHub Actions 임시 인증
+
+빌드가 끝나면 [Google 인증 액션](https://github.com/google-github-actions/auth)이 GitHub OIDC로 임시 인증 파일을 만들고 Fastlane에 경로를 전달합니다. 서비스 계정 키 JSON은 GitHub Secrets에 등록하지 않습니다.
+
+**Settings → Secrets and variables → Actions → Variables**에 다음 두 값을 설정합니다.
+
+| 이름 | 값 |
+| --- | --- |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/798501674945/locations/global/workloadIdentityPools/app-coin-github/providers/app-coin` |
+| `GCP_SERVICE_ACCOUNT_EMAIL` | `app-coin-uploader@pc-api-7288219721338028565-21.iam.gserviceaccount.com` |
+
+GCP 제공자는 `jmseb3/app_coin`의 `main`에서 `.github/workflows/deploy-google-play.yml`을 수동 실행할 때만 인증을 허용합니다. [Google Play Developer API](https://developers.google.com/android-publisher/getting_started)를 활성화하고 Play Console에서 서비스 계정에 `com.wonddak.coinaverage`의 해당 트랙 출시 권한을 부여합니다.
 
 ### 로컬에서 업로드 없이 빌드
 
@@ -45,7 +55,7 @@ bundle exec fastlane android build
 
 빌드 번호를 지정하려면 `BUILD_NUMBER=33 bundle exec fastlane android build`처럼 실행합니다. 결과는 `app/build/outputs/bundle/release/app-release.aab`에 생성됩니다. 로컬 서명 비밀번호가 설정돼 있으면 이 앱의 기존 `coin` 별칭을 사용합니다.
 
-### 로컬 Fastlane으로 Google Play에 배포
+### 기존 키가 있는 경우에만 로컬 Fastlane으로 배포
 
 Play Console의 **사용자 및 권한**에서 서비스 계정에 이 앱의 출시 권한이 있는지 확인합니다. 아래 JSON 경로는 저장소 외부의 실제 키 파일 경로로 바꾸세요. GitHub Actions에 등록한 Secret은 로컬에서 자동으로 불러오지 않습니다.
 
