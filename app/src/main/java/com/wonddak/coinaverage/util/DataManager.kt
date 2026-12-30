@@ -29,7 +29,7 @@ class DataManager(
         private var instance: DataManager? = null
         fun getInstance(context: Context): DataManager {
             if (instance == null) {
-                instance = DataManager(context)
+                instance = DataManager(context.applicationContext)
             }
             return instance!!
         }

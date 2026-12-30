@@ -92,28 +92,21 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+    private val updateListener = InstallStateUpdatedListener { state ->
+        if (state.installStatus() == InstallStatus.DOWNLOADED) {
+            popupSnackbarForCompleteUpdate()
+        }
+    }
+
+    override fun onDestroy() {
+        appUpdateManager.unregisterListener(updateListener)
+        super.onDestroy()
+    }
+
     private fun initAppUpdater() {
         appUpdateManager = AppUpdateManagerFactory.create(this)
-
-        val appUpdateInfoTask = appUpdateManager.appUpdateInfo
-
-        val listener = InstallStateUpdatedListener { state ->
-            // (Optional) Provide a download progress bar.
-            if (state.installStatus() == InstallStatus.DOWNLOADING) {
-                val bytesDownloaded = state.bytesDownloaded()
-                val totalBytesToDownload = state.totalBytesToDownload()
-                // Show update progress bar.
-            } else if (state.installStatus() == InstallStatus.DOWNLOADED) {
-                // After the update is downloaded, show a notification
-                // and request user confirmation to restart the app.
-                popupSnackbarForCompleteUpdate()
-
-            }
-            // Log state or install the update.
-        }
-        appUpdateManager.registerListener(listener)
-
-        appUpdateInfoTask.addOnSuccessListener { appUpdateInfo ->
+        appUpdateManager.registerListener(updateListener)
+        appUpdateManager.appUpdateInfo.addOnSuccessListener(this) { appUpdateInfo ->
             if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
                 appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
             ) {
@@ -296,7 +289,7 @@ class MainActivity : ComponentActivity() {
 
         appUpdateManager
             .appUpdateInfo
-            .addOnSuccessListener { appUpdateInfo ->
+            .addOnSuccessListener(this) { appUpdateInfo ->
                 if (appUpdateInfo.updateAvailability()
                     == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
                 ) {
