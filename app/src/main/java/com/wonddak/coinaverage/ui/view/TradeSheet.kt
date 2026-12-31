@@ -9,8 +9,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wonddak.coinaverage.Holding
 import com.wonddak.coinaverage.holding
@@ -55,17 +57,23 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
                 TextButton(onClick = close) { Text("매수 기록으로 돌아가기") }
                 return@Column
             }
-            Text("현재 평단 ${holding.average.fmt()}원  ·  보유 ${holding.quantity.fmt()}$unit")
-            PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.White, contentColor = MATCH2) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("현재 평단 ${holding.average.fmt()}원")
+                Text("보유 ${holding.quantity.fmt()}$unit")
+            }
+            PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp, containerColor = Color.White, contentColor = MATCH2) {
                 listOf("목표 평단", "추가 매수", "매도 손익").forEachIndexed { index, title ->
                     Tab(selected = tab == index, onClick = { tab = index }, text = { Text(title) })
                 }
             }
             if (tab == 2) {
                 NumberField("예상 매도가 (원)", sell) { sell = it }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumberField("매수 수수료 (%)", buyFee, Modifier.weight(1f)) { buyFee = it }
-                    NumberField("매도 수수료 (%)", sellFee, Modifier.weight(1f)) { sellFee = it }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NumberField("매수 수수료 (%)", buyFee, Modifier.weight(1f).widthIn(min = 160.dp * LocalDensity.current.fontScale)) { buyFee = it }
+                    NumberField("매도 수수료 (%)", sellFee, Modifier.weight(1f).widthIn(min = 160.dp * LocalDensity.current.fontScale)) { sellFee = it }
                 }
                 Text("전량 매도 기준 · 빈 수수료는 0% · 세금 제외", style = MaterialTheme.typography.bodySmall)
                 SaleResult(holding, sell, buyFee, sellFee)
@@ -142,10 +150,9 @@ private fun NumberField(
 
 @Composable
 private fun ResultLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label)
-        Spacer(Modifier.width(12.dp))
-        Text(value, fontWeight = FontWeight.Bold)
+        Text(value, Modifier.weight(1f), textAlign = TextAlign.End, fontWeight = FontWeight.Bold)
     }
 }
 
