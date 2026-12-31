@@ -179,11 +179,6 @@ private fun BigDecimal.fmt(): String {
     return if (signum() != 0 && (display == "0" || display == "-0")) stripTrailingZeros().toPlainString() else display
 }
 
-private val decimalInput = Regex("[0-9]*[.]?[0-9]*")
-internal fun String.tradeInput(integer: Boolean = false): BigDecimal? =
-    takeIf { decimalInput.matches(it) && (!integer || '.' !in it) }?.toBigDecimalOrNull()
-
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TradeContainer(close: () -> Unit, content: @Composable () -> Unit) {

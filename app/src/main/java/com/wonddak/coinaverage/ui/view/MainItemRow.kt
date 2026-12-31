@@ -77,9 +77,7 @@ internal fun MainItemRow(
 ) {
     val focusManager = LocalFocusManager.current
     val priceFocus = remember { FocusRequester() }
-    val priceArea = remember { BringIntoViewRequester() }
-    val countArea = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
+    val countFocus = remember { FocusRequester() }
 
     var price by rememberSaveable(item.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(item.getPriceString()))
@@ -161,85 +159,33 @@ internal fun MainItemRow(
                     itemVerticalAlignment = Alignment.CenterVertically,
                     maxItemsInEachRow = if (stack) 1 else 2
                 ) {
-                    CommonTextField(
-                        modifier = Modifier
-                            .width(fieldWidth)
-                            .focusRequester(priceFocus)
-                            .bringIntoViewRequester(priceArea)
-                            .semantics { contentDescription = "${position}차 매수가, 원" }
-                            .onFocusChanged { focusState ->
-                                if (focusState.isFocused) {
-                                    onFocus()
-                                    scope.launch { priceArea.bringIntoView() }
-                                    val text = price.text
-                                    price = price.copy(selection = TextRange(0, text.length))
-                                }
-                            },
-                        color = MATCH2,
+                    PurchaseField(
+                        modifier = Modifier.width(fieldWidth).focusRequester(priceFocus),
+                        label = "매수가",
+                        description = "${position}차 매수가, 원",
                         value = price,
-                        onValueChange = {
-                            val value = it.text.tradeNumber()
-                            priceError = value == null
-                            if (value != null) {
-                                if (it.text != price.text) updatePrice(value)
-                                price = it
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Decimal,
-                            imeAction = leftImeAction
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onNext = {
-                                focusManager.moveFocus(FocusDirection.Next)
-                            },
-                            onDone = {
-                                focusManager.clearFocus()
-                            }
-                        ),
-                        isError = priceError,
-                        labelText = "매수가",
+                        error = priceError,
+                        ime = leftImeAction,
+                        onFocus = onFocus,
+                        next = { countFocus.requestFocus() },
+                        onEdit = { price = it },
+                        onError = { priceError = it },
+                        save = updatePrice
                     )
-                    CommonTextField(
-                        modifier = Modifier
-                            .width(fieldWidth)
-                            .bringIntoViewRequester(countArea)
-                            .semantics { contentDescription = "${position}차 매수량, $unit" }
-                            .onFocusChanged { focusState ->
-                                if (focusState.isFocused) {
-                                    onFocus()
-                                    scope.launch { countArea.bringIntoView() }
-                                    val text = count.text
-                                    count = count.copy(selection = TextRange(0, text.length))
-                                }
-                            },
-                        color = MATCH2,
+                    PurchaseField(
+                        modifier = Modifier.width(fieldWidth).focusRequester(countFocus),
+                        label = "매수량",
+                        description = "${position}차 매수량, $unit",
                         value = count,
-                        onValueChange = {
-                            val value = it.text.tradeNumber()
-                            countError = value == null
-                            if (value != null) {
-                                if (it.text != count.text) updateCount(value)
-                                count = it
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Decimal,
-                            imeAction = rightImeAction
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onNext = {
-                                focusManager.moveFocus(FocusDirection.Next)
-                            },
-                            onDone = {
-                                focusManager.clearFocus()
-                            }
-                        ),
-                        isError = countError,
-                        labelText = "매수량",
+                        error = countError,
+                        ime = rightImeAction,
+                        onFocus = onFocus,
+                        next = { focusManager.moveFocus(FocusDirection.Next) },
+                        onEdit = { count = it },
+                        onError = { countError = it },
+                        save = updateCount
                     )
                 }
-
             }
         }
     }
@@ -272,7 +218,49 @@ private fun RecordActions(position: Int, canDelete: Boolean, onReset: () -> Unit
     }
 }
 
-private val tradeNumber = Regex("[0-9]*[.]?[0-9]*")
-
 private fun String.tradeNumber(): BigDecimal? =
-    if (isEmpty() || this == ".") BigDecimal.ZERO else takeIf(tradeNumber::matches)?.toBigDecimalOrNull()
+    if (isEmpty()) BigDecimal.ZERO else tradeInput()
+
+@Composable
+private fun PurchaseField(
+    modifier: Modifier,
+    label: String,
+    description: String,
+    value: TextFieldValue,
+    error: Boolean,
+    ime: ImeAction,
+    onFocus: () -> Unit,
+    next: () -> Unit,
+    onEdit: (TextFieldValue) -> Unit,
+    onError: (Boolean) -> Unit,
+    save: (BigDecimal) -> Unit
+) {
+    val focus = LocalFocusManager.current
+    val area = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    CommonTextField(
+        modifier = modifier.bringIntoViewRequester(area)
+            .semantics { contentDescription = description }
+            .onFocusChanged {
+                if (it.isFocused) {
+                    onFocus()
+                    scope.launch { area.bringIntoView() }
+                    onEdit(value.copy(selection = TextRange(0, value.text.length)))
+                }
+            },
+        color = MATCH2,
+        value = value,
+        onValueChange = { edit ->
+            val number = edit.text.tradeNumber()
+            onError(number == null)
+            if (number != null) {
+                if (edit.text != value.text) save(number)
+                onEdit(edit)
+            }
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ime),
+        keyboardActions = KeyboardActions(onNext = { next() }, onDone = { focus.clearFocus() }),
+        isError = error,
+        labelText = label
+    )
+}
