@@ -26,6 +26,8 @@ class CoinViewModel(
     private val config: Config
 ) : ViewModel() {
 
+    // Keep edits and resets in input order even when Room is busy.
+    private val writes = Dispatchers.IO.limitedParallelism(1)
     private var _totalCoinList: MutableStateFlow<List<CoinInfoAndCoinDetail>> = MutableStateFlow(
         emptyList()
     )
@@ -102,7 +104,7 @@ class CoinViewModel(
     }
 
     fun insertCoin(name: String, isStock: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writes) {
             val id = db.runInTransaction<Int> {
                 val coinId = db.dbDao().insertCoinInfoData(CoinInfo(null, name, isStock)).toInt()
                 insertEmptyDetails(coinId)
@@ -113,25 +115,25 @@ class CoinViewModel(
     }
 
     fun updateCoin(coinId: Int, name: String, isStock: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writes) {
             db.dbDao().updateCoinInfo(coinId, name, isStock)
         }
     }
 
     fun deleteCoin(coinId: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writes) {
             db.dbDao().deleteCoinInfoById(coinId)
         }
     }
 
     fun addDetail(coinId: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writes) {
             db.dbDao().insertCoinDetailData(CoinDetail(null, coinId))
         }
     }
 
     fun resetCoin(coinId: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writes) {
             db.runInTransaction {
                 db.dbDao().clearCoinDetail(coinId)
                 insertEmptyDetails(coinId)
@@ -149,7 +151,7 @@ class CoinViewModel(
         coinDetailId: Int,
         coinPrice: BigDecimal,
     ) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writes) {
             db.dbDao()
                 .updateCoinDetailPrice(coinDetailId, coinPrice)
         }
@@ -159,7 +161,7 @@ class CoinViewModel(
         coinDetailId: Int,
         coinCount: BigDecimal,
     ) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writes) {
             db.dbDao()
                 .updateCoinDetailCount(coinDetailId, coinCount)
         }
@@ -170,7 +172,7 @@ class CoinViewModel(
         coinPrice: BigDecimal,
         coinCount: BigDecimal
     ) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writes) {
             db.dbDao()
                 .updateCoinDetail(coinDetailId, coinPrice, coinCount)
         }
@@ -183,7 +185,7 @@ class CoinViewModel(
     fun deleteCoinDetail(
         coinDetailId: Int
     ) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writes) {
             db.dbDao().deleteCoinDetailById(coinDetailId)
         }
     }

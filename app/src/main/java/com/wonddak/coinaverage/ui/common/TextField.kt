@@ -62,6 +62,7 @@ fun CommonTextField(
 fun CommonTextField(
     modifier: Modifier = Modifier,
     value: TextFieldValue,
+    isError: Boolean = false,
     onValueChange: (value: TextFieldValue) -> Unit,
     color: Color = MATCH1,
     labelText: String? = null,
@@ -77,6 +78,7 @@ fun CommonTextField(
     )
     OutlinedTextField(
         modifier = modifier,
+        isError = isError,
         singleLine = true,
         value = value,
         onValueChange = onValueChange,

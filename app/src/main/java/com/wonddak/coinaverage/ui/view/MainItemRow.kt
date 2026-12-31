@@ -1,5 +1,6 @@
 package com.wonddak.coinaverage.ui.view
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -63,13 +64,15 @@ internal fun MainItemRow(
 ) {
     val focusManager = LocalFocusManager.current
 
-    var price by rememberSaveable(item.id, item.coinPrice, stateSaver = TextFieldValue.Saver) {
+    var price by rememberSaveable(item.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(item.getPriceString()))
     }
-    var count by rememberSaveable(item.id, item.coinCount, stateSaver = TextFieldValue.Saver) {
+    var count by rememberSaveable(item.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(item.getCountString()))
     }
 
+    var priceError by remember { mutableStateOf(false) }
+    var countError by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var resetting by remember { mutableStateOf(false) }
     if (deleting || resetting) {
@@ -84,6 +87,8 @@ internal fun MainItemRow(
                 if (deleting) {
                     actionDelete()
                 } else {
+                    priceError = false
+                    countError = false
                     price = TextFieldValue("")
                     count = TextFieldValue("")
                     actionReset()
@@ -121,6 +126,12 @@ internal fun MainItemRow(
                         deleting = true
                     })
                 }
+                val warning = when {
+                    priceError || countError -> "입력하지 못했어요. 숫자와 소수점 하나만 사용하세요."
+                    priceValue?.signum() != countValue?.signum() -> "두 칸을 모두 입력해야 합계에 반영됩니다."
+                    else -> null
+                }
+                if (warning != null) CommonText(warning, color = MaterialTheme.colorScheme.error, textSize = 13f)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -135,14 +146,17 @@ internal fun MainItemRow(
                                     onFocus()
                                     val text = price.text
                                     price = price.copy(selection = TextRange(0, text.length))
-                                } else {
-                                    priceValue?.let(updatePrice)
                                 }
                             },
                         color = MATCH2,
                         value = price,
                         onValueChange = {
-                            price = it
+                            val value = it.text.tradeNumber()
+                            priceError = value == null
+                            if (value != null) {
+                                if (it.text != price.text) updatePrice(value)
+                                price = it
+                            }
                         },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
@@ -156,6 +170,7 @@ internal fun MainItemRow(
                                 focusManager.clearFocus()
                             }
                         ),
+                        isError = priceError,
                         labelText = "매수가",
                     )
                     CommonTextField(
@@ -166,14 +181,17 @@ internal fun MainItemRow(
                                     onFocus()
                                     val text = count.text
                                     count = count.copy(selection = TextRange(0, text.length))
-                                } else {
-                                    countValue?.let(updateCount)
                                 }
                             },
                         color = MATCH2,
                         value = count,
                         onValueChange = {
-                            count = it
+                            val value = it.text.tradeNumber()
+                            countError = value == null
+                            if (value != null) {
+                                if (it.text != count.text) updateCount(value)
+                                count = it
+                            }
                         },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
@@ -187,13 +205,11 @@ internal fun MainItemRow(
                                 focusManager.clearFocus()
                             }
                         ),
+                        isError = countError,
                         labelText = "매수량",
                     )
                 }
 
-                if (priceValue == null || countValue == null) {
-                    CommonText("저장할 수 없는 값입니다. 0 이상의 숫자를 입력해 주세요.", color = MATCH2)
-                }
             }
         }
     }
@@ -228,4 +244,4 @@ private fun RecordActions(position: Int, onReset: () -> Unit, onDelete: () -> Un
 private val tradeNumber = Regex("[0-9]*[.]?[0-9]*")
 
 private fun String.tradeNumber(): BigDecimal? =
-    if (isEmpty()) BigDecimal.ZERO else takeIf(tradeNumber::matches)?.toBigDecimalOrNull()
+    if (isEmpty() || this == ".") BigDecimal.ZERO else takeIf(tradeNumber::matches)?.toBigDecimalOrNull()
