@@ -1,5 +1,7 @@
 package com.wonddak.coinaverage.ui.view
 
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -127,7 +129,8 @@ private fun MainContent(
         val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val wide = maxWidth >= 660.dp * scale
-            val compact = maxHeight < 300.dp * scale
+            val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            val compact = maxHeight < (if (typing) 440.dp else 300.dp) * scale
             LaunchedEffect(item.coinDetailList.size, pendingRow) {
                 val target = pendingRow ?: return@LaunchedEffect
                 if (target in item.coinDetailList.indices) {
@@ -136,7 +139,7 @@ private fun MainContent(
             }
             LaunchedEffect(compact) {
                 // When the summary moves into the grid, keep its top visible after resizing.
-                if (compact && listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset == 0) {
+                if (compact && !typing && listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset == 0) {
                     listState.scrollToItem(0)
                 }
             }
