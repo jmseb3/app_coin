@@ -67,6 +67,7 @@ internal fun MainItemRow(
     leftImeAction: ImeAction,
     rightImeAction: ImeAction,
     onFocus: () -> Unit,
+    applyAmount: ((BigDecimal, BigDecimal) -> Unit)? = null,
     canDelete: Boolean = true,
     unit: String = "개",
     focusPrice: Boolean = false,
@@ -89,6 +90,17 @@ internal fun MainItemRow(
 
     var priceError by remember { mutableStateOf(false) }
     var countError by remember { mutableStateOf(false) }
+    var amountEntry by rememberSaveable(item.id) { mutableStateOf(false) }
+    if (amountEntry && applyAmount != null) {
+        AmountSheet(position, unit == "주", price.text, close = { amountEntry = false }) { value, quantity ->
+            price = TextFieldValue(value.toPlainString())
+            count = TextFieldValue(quantity.stripTrailingZeros().toPlainString())
+            priceError = false
+            countError = false
+            applyAmount(value, quantity)
+            amountEntry = false
+        }
+    }
     var deleting by remember { mutableStateOf(false) }
     var resetting by remember { mutableStateOf(false) }
     if (deleting || resetting) {
@@ -134,7 +146,10 @@ internal fun MainItemRow(
                         info = cost,
                         color = MATCH2
                     )
-                    RecordActions(position, canDelete, onReset = {
+                    RecordActions(position, canDelete, onAmount = {
+                        focusManager.clearFocus()
+                        amountEntry = true
+                    }, onReset = {
                         focusManager.clearFocus()
                         resetting = true
                     }, onDelete = {
@@ -195,13 +210,20 @@ internal fun MainItemRow(
 }
 
 @Composable
-private fun RecordActions(position: Int, canDelete: Boolean, onReset: () -> Unit, onDelete: () -> Unit) {
+private fun RecordActions(position: Int, canDelete: Boolean, onAmount: () -> Unit, onReset: () -> Unit, onDelete: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(Icons.Default.MoreVert, contentDescription = "매수 기록 $position 더보기", tint = MATCH2)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { CommonText("금액으로 입력", color = MATCH2) },
+                onClick = {
+                    expanded = false
+                    onAmount()
+                }
+            )
             DropdownMenuItem(
                 text = { CommonText("입력값 초기화", color = MATCH2) },
                 onClick = {

@@ -79,6 +79,7 @@ fun MainView(
             actionItemDelete = {
                 viewModel.deleteCoinDetail(it)
             },
+            applyAmount = { id, price, quantity -> viewModel.updateCoinDetail(id, price, quantity) },
             actionItemUpdateCount = { id, count ->
                 viewModel.updateCoinDetailCount(id, count)
             },
@@ -99,6 +100,7 @@ private fun MainContent(
     actionResetAll: () -> Unit,
     actionItemReset: (detailId: Int) -> Unit,
     actionItemDelete: (detailId: Int) -> Unit,
+    applyAmount: (Int, BigDecimal, BigDecimal) -> Unit,
     actionItemUpdatePrice: (detailId: Int, price: BigDecimal) -> Unit,
     actionItemUpdateCount: (detailId: Int, count: BigDecimal) -> Unit,
 ) {
@@ -179,6 +181,7 @@ private fun MainContent(
                             focusPrice = pendingRow == it,
                             onFocusRequested = { pendingRow = null },
                             actionDelete = { actionItemDelete(detailItem.id!!) },
+                            applyAmount = { price, quantity -> applyAmount(detailItem.id!!, price, quantity) },
                             updatePrice = { actionItemUpdatePrice(detailItem.id!!, it) },
                             updateCount = { actionItemUpdateCount(detailItem.id!!, it) },
                             onFocus = {
