@@ -1,9 +1,13 @@
 package com.wonddak.coinaverage.ui.view
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
@@ -86,114 +91,106 @@ internal fun MainItemRow(
     }
     val priceValue = price.text.tradeNumber()
     val countValue = count.text.tradeNumber()
+    val cost = if (priceValue == null || countValue == null) "—" else {
+        (priceValue * countValue).takeIf { it.signum() > 0 }?.toFormat(dec, "원") ?: "—"
+    }
     Card(
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
             containerColor = MATCH1
         ),
     ) {
-        Column(
-            modifier = Modifier.padding(10.dp)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CommonText(
-                    text = "# $position",
-                    color = MATCH2,
-                )
-                CommonTextField(
-                    modifier = Modifier
-                        .weight(1f)
-                        .onFocusChanged { focusState ->
-                            if (focusState.isFocused) {
-                                onFocus()
-                                val text = price.text
-                                price = price.copy(selection = TextRange(0, text.length))
-                            } else {
-                                priceValue?.let(updatePrice)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(10.dp)) {
+            val stack = maxWidth < 224.dp * LocalDensity.current.fontScale
+            val fieldWidth = if (stack) maxWidth else (maxWidth - 10.dp) / 2
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    CommonText(text = "# $position", color = MATCH2, modifier = Modifier.weight(1f))
+                    RecordActions(position, onReset = {
+                        focusManager.clearFocus()
+                        resetting = true
+                    }, onDelete = {
+                        focusManager.clearFocus()
+                        deleting = true
+                    })
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    maxItemsInEachRow = if (stack) 1 else 2
+                ) {
+                    CommonTextField(
+                        modifier = Modifier
+                            .width(fieldWidth)
+                            .onFocusChanged { focusState ->
+                                if (focusState.isFocused) {
+                                    onFocus()
+                                    val text = price.text
+                                    price = price.copy(selection = TextRange(0, text.length))
+                                } else {
+                                    priceValue?.let(updatePrice)
+                                }
+                            },
+                        color = MATCH2,
+                        value = price,
+                        onValueChange = {
+                            price = it
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = leftImeAction
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = {
+                                focusManager.moveFocus(FocusDirection.Next)
+                            },
+                            onDone = {
+                                focusManager.clearFocus()
                             }
+                        ),
+                        labelText = "매수가",
+                    )
+                    CommonTextField(
+                        modifier = Modifier
+                            .width(fieldWidth)
+                            .onFocusChanged { focusState ->
+                                if (focusState.isFocused) {
+                                    onFocus()
+                                    val text = count.text
+                                    count = count.copy(selection = TextRange(0, text.length))
+                                } else {
+                                    countValue?.let(updateCount)
+                                }
+                            },
+                        color = MATCH2,
+                        value = count,
+                        onValueChange = {
+                            count = it
                         },
-                    color = MATCH2,
-                    value = price,
-                    onValueChange = {
-                        price = it
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = leftImeAction
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = {
-                            focusManager.moveFocus(FocusDirection.Next)
-                        },
-                        onDone = {
-                            focusManager.clearFocus()
-                        }
-                    ),
-                    labelText = "매수가",
-                )
-                CommonTextField(
-                    modifier = Modifier
-                        .weight(1f)
-                        .onFocusChanged { focusState ->
-                            if (focusState.isFocused) {
-                                onFocus()
-                                val text = count.text
-                                count = count.copy(selection = TextRange(0, text.length))
-                            } else {
-                                countValue?.let(updateCount)
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = rightImeAction
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = {
+                                focusManager.moveFocus(FocusDirection.Next)
+                            },
+                            onDone = {
+                                focusManager.clearFocus()
                             }
-                        },
-                    color = MATCH2,
-                    value = count,
-                    onValueChange = {
-                        count = it
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = rightImeAction
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = {
-                            focusManager.moveFocus(FocusDirection.Next)
-                        },
-                        onDone = {
-                            focusManager.clearFocus()
-                        }
-                    ),
-                    labelText = "매수량",
-                )
-            }
-
-            if (priceValue == null || countValue == null) {
-                CommonText("저장할 수 없는 값입니다. 0 이상의 숫자를 입력해 주세요.", color = MATCH2)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = {
-                    focusManager.clearFocus()
-                    resetting = true
-                }) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.baseline_restore_24),
-                        contentDescription = "매수 기록 $position 초기화",
-                        tint = MATCH2
+                        ),
+                        labelText = "매수량",
                     )
                 }
-                TextButton(onClick = {
-                    focusManager.clearFocus()
-                    deleting = true
-                }) {
-                    CommonText("삭제", color = MATCH2)
+
+                if (priceValue == null || countValue == null) {
+                    CommonText("저장할 수 없는 값입니다. 0 이상의 숫자를 입력해 주세요.", color = MATCH2)
                 }
                 MainInfoRow(
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                     section = "매수 금액",
-                    info = if (priceValue == null || countValue == null) "—" else {
-                        val cost = priceValue * countValue
-                        cost.takeIf { it.signum() > 0 }?.toFormat(dec, "원") ?: "—"
-                    },
+                    info = cost,
                     color = MATCH2
                 )
             }
@@ -201,6 +198,19 @@ internal fun MainItemRow(
     }
 }
 
+@Composable
+private fun RecordActions(position: Int, onReset: () -> Unit, onDelete: () -> Unit) {
+    IconButton(onClick = onReset) {
+        Icon(
+            painter = painterResource(id = R.drawable.baseline_restore_24),
+            contentDescription = "매수 기록 $position 초기화",
+            tint = MATCH2
+        )
+    }
+    TextButton(onClick = onDelete) {
+        CommonText("삭제", color = MATCH2)
+    }
+}
 
 private val tradeNumber = Regex("[0-9]*[.]?[0-9]*")
 
