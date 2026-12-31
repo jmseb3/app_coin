@@ -1,7 +1,8 @@
 package com.wonddak.coinaverage.ui.view
 
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.ui.semantics.contentDescription
@@ -165,6 +166,7 @@ internal fun MainItemRow(
                         description = "${position}차 매수가, 원",
                         value = price,
                         error = priceError,
+                        warning = warning,
                         ime = leftImeAction,
                         onFocus = onFocus,
                         next = { countFocus.requestFocus() },
@@ -178,6 +180,7 @@ internal fun MainItemRow(
                         description = "${position}차 매수량, $unit",
                         value = count,
                         error = countError,
+                        warning = warning,
                         ime = rightImeAction,
                         onFocus = onFocus,
                         next = { focusManager.moveFocus(FocusDirection.Next) },
@@ -228,6 +231,7 @@ private fun PurchaseField(
     description: String,
     value: TextFieldValue,
     error: Boolean,
+    warning: String?,
     ime: ImeAction,
     onFocus: () -> Unit,
     next: () -> Unit,
@@ -237,14 +241,22 @@ private fun PurchaseField(
 ) {
     val focus = LocalFocusManager.current
     val area = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
+    var focused by remember { mutableStateOf(false) }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(focused, warning, keyboardHeight) {
+        if (focused) {
+            // The keyboard and validation message both change the field's final position.
+            withFrameNanos { }
+            area.bringIntoView()
+        }
+    }
     CommonTextField(
         modifier = modifier.bringIntoViewRequester(area)
             .semantics { contentDescription = description }
             .onFocusChanged {
+                focused = it.isFocused
                 if (it.isFocused) {
                     onFocus()
-                    scope.launch { area.bringIntoView() }
                     onEdit(value.copy(selection = TextRange(0, value.text.length)))
                 }
             },
