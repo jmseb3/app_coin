@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wonddak.coinaverage.Const
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -63,8 +64,7 @@ class Config(context: Context) {
     fun getDec(): Flow<String> {
         return dataStore.data
             .map { preferences ->
-                // No type safety.
-                preferences[Key.DecKey] ?: "#,###.00"
+                preferences[Key.DecKey]?.takeUnless { it == "#,###.00" } ?: Const.DecFormat.Two.dec
             }
     }
 

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wonddak.coinaverage.Const
 import com.wonddak.coinaverage.room.AppDatabase
 import com.wonddak.coinaverage.room.CoinDetail
 import com.wonddak.coinaverage.room.CoinInfo
@@ -47,7 +48,7 @@ class CoinViewModel(
     val dec = config.getDec().stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(),
-        initialValue = "#,###.00"
+        initialValue = Const.DecFormat.Two.dec
     )
     val reward = config.getReward().stateIn(
         scope = viewModelScope,
