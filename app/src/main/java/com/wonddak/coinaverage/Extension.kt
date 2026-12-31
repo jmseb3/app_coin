@@ -52,7 +52,13 @@ fun BigDecimal.toFormat(
     dec: String,
     prefix: String = ""
 ): String {
-    return DecimalFormat(dec).format(this) + prefix
+    val formatter = DecimalFormat(dec)
+    val formatted = formatter.format(this)
+    // A rounded zero must not hide a non-zero holding.
+    val value = if (signum() != 0 && formatted == formatter.format(BigDecimal.ZERO)) {
+        stripTrailingZeros().toPlainString()
+    } else formatted
+    return value + prefix
 }
 
 fun BigDecimal.toFormat(

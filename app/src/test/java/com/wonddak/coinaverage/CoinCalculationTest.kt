@@ -10,6 +10,12 @@ import java.math.BigDecimal
 
 class CoinCalculationTest {
     @Test
+    fun nonZeroQuantityNeverLooksEmpty() {
+        assertEquals("0.00000001개", "0.000000010".toBigDecimal().toFormat(Const.DecFormat.Two, "개"))
+        assertEquals("0", BigDecimal.ZERO.toFormat(Const.DecFormat.Zero))
+    }
+
+    @Test
     fun incompleteRowsDoNotDiluteAverage() {
         val coin = CoinInfoAndCoinDetail(CoinInfo(1, "BTC"), listOf(
             CoinDetail(1, 1, "123456.78".toBigDecimal(), 1000.toBigDecimal()),
