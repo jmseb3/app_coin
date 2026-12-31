@@ -14,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -23,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.wonddak.coinaverage.Holding
 import com.wonddak.coinaverage.holding
 import com.wonddak.coinaverage.room.CoinInfoAndCoinDetail
+import com.wonddak.coinaverage.ui.theme.MATCH1
 import com.wonddak.coinaverage.ui.theme.MATCH2
 import java.math.BigDecimal
 import java.text.DecimalFormat
@@ -63,7 +63,7 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val shortLabels = maxWidth < 252.dp * LocalDensity.current.fontScale
-                PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.White, contentColor = MATCH2) {
+                PrimaryTabRow(selectedTabIndex = tab, containerColor = MATCH1, contentColor = MATCH2) {
                     listOf("목표 평단", "추가 매수", "매도 손익").forEachIndexed { index, title ->
                         Tab(
                             selected = tab == index,
@@ -108,18 +108,20 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
                         tab == 1 && amount.scale() > 8 -> Text("매수량은 소수점 8자리까지 입력해 주세요.")
                         else -> {
                             val after = holding.buy(buy, amount)
-                            if (tab == 0) ResultLine("최소 추가 수량", amount.fmt() + unit)
-                            ResultLine("추가 매수 금액", (buy * amount).fmt() + "원")
-                            ResultLine("예상 평단가", after.average.fmt() + "원")
-                            ResultLine("총 보유량", after.quantity.fmt() + unit)
-                            ResultLine("총 매수 금액", after.cost.fmt() + "원")
+                            TradeSummary {
+                                if (tab == 0) ResultLine("최소 추가 수량", amount.fmt() + unit)
+                                ResultLine("추가 매수 금액", (buy * amount).fmt() + "원")
+                                ResultLine("예상 평단가", after.average.fmt() + "원")
+                                ResultLine("총 보유량", after.quantity.fmt() + unit)
+                                ResultLine("총 매수 금액", after.cost.fmt() + "원")
+                            }
                         }
                     }
                 }
             }
             HorizontalDivider()
             Text("모의 계산 결과는 매수 기록에 저장되지 않습니다.", style = MaterialTheme.typography.bodySmall)
-            Button(onClick = close, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MATCH2)) {
+            Button(onClick = close, modifier = Modifier.fillMaxWidth()) {
                 Text("닫기")
             }
         }
@@ -135,10 +137,12 @@ private fun SaleResult(holding: Holding, sell: String, entry: String, exit: Stri
         return
     }
     val result = holding.sell(price, buyFee, sellFee)
-    ResultLine("순손익", result.profit.fmt() + "원")
-    ResultLine("수익률", result.returnRate.toPlainString() + "%")
-    ResultLine("매수·매도 수수료", result.fees.fmt() + "원")
-    ResultLine("매도 후 수령액", result.netProceeds.fmt() + "원")
+    TradeSummary {
+        ResultLine("순손익", result.profit.fmt() + "원")
+        ResultLine("수익률", result.returnRate.toPlainString() + "%")
+        ResultLine("매수·매도 수수료", result.fees.fmt() + "원")
+        ResultLine("매도 후 수령액", result.netProceeds.fmt() + "원")
+    }
 }
 
 @Composable
@@ -167,6 +171,20 @@ private fun NumberField(
 }
 
 @Composable
+private fun TradeSummary(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MATCH2,
+        contentColor = MATCH1
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
 private fun ResultLine(label: String, value: String) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label)
@@ -179,14 +197,26 @@ private fun BigDecimal.fmt(): String {
     return if (signum() != 0 && (display == "0" || display == "-0")) stripTrailingZeros().toPlainString() else display
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TradeContainer(close: () -> Unit, content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme.copy(
+        primary = MATCH2, onPrimary = MATCH1,
+        surface = MATCH1, onSurface = MATCH2, onSurfaceVariant = MATCH2,
+        outline = MATCH2, outlineVariant = MATCH2.copy(alpha = 0.35f)
+    )
+    MaterialTheme(colorScheme = colors) {
+        TradeSurface(close, content)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TradeSurface(close: () -> Unit, content: @Composable () -> Unit) {
     if (LocalDialogInsets.current != null) {
         PaneDialog(close) {
             Surface(
                 Modifier.widthIn(max = 640.dp).padding(vertical = 8.dp),
-                color = Color.White,
+                color = MATCH1,
                 contentColor = MATCH2,
                 shape = MaterialTheme.shapes.large
             ) {
@@ -201,7 +231,7 @@ private fun TradeContainer(close: () -> Unit, content: @Composable () -> Unit) {
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
         ),
-        containerColor = Color.White,
+        containerColor = MATCH1,
         contentColor = MATCH2
     ) {
         content()
