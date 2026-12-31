@@ -1,6 +1,7 @@
 package com.wonddak.coinaverage.ui.view
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -11,11 +12,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,13 +32,11 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import com.wonddak.coinaverage.R
 import com.wonddak.coinaverage.getCountString
 import com.wonddak.coinaverage.getPriceString
 import com.wonddak.coinaverage.room.CoinDetail
@@ -105,7 +107,12 @@ internal fun MainItemRow(
             val fieldWidth = if (stack) maxWidth else (maxWidth - 10.dp) / 2
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    CommonText(text = "# $position", color = MATCH2, modifier = Modifier.weight(1f))
+                    MainInfoRow(
+                        modifier = Modifier.weight(1f),
+                        section = "${position}차 매수",
+                        info = cost,
+                        color = MATCH2
+                    )
                     RecordActions(position, onReset = {
                         focusManager.clearFocus()
                         resetting = true
@@ -187,12 +194,6 @@ internal fun MainItemRow(
                 if (priceValue == null || countValue == null) {
                     CommonText("저장할 수 없는 값입니다. 0 이상의 숫자를 입력해 주세요.", color = MATCH2)
                 }
-                MainInfoRow(
-                    modifier = Modifier.padding(top = 8.dp),
-                    section = "매수 금액",
-                    info = cost,
-                    color = MATCH2
-                )
             }
         }
     }
@@ -200,15 +201,27 @@ internal fun MainItemRow(
 
 @Composable
 private fun RecordActions(position: Int, onReset: () -> Unit, onDelete: () -> Unit) {
-    IconButton(onClick = onReset) {
-        Icon(
-            painter = painterResource(id = R.drawable.baseline_restore_24),
-            contentDescription = "매수 기록 $position 초기화",
-            tint = MATCH2
-        )
-    }
-    TextButton(onClick = onDelete) {
-        CommonText("삭제", color = MATCH2)
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = "매수 기록 $position 더보기", tint = MATCH2)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { CommonText("입력값 초기화", color = MATCH2) },
+                onClick = {
+                    expanded = false
+                    onReset()
+                }
+            )
+            DropdownMenuItem(
+                text = { CommonText("행 삭제", color = MATCH2) },
+                onClick = {
+                    expanded = false
+                    onDelete()
+                }
+            )
+        }
     }
 }
 
