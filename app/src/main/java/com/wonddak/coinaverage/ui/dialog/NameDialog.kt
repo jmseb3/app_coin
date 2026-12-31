@@ -1,5 +1,6 @@
 package com.wonddak.coinaverage.ui.dialog
 
+import com.wonddak.coinaverage.ui.common.CommonText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
@@ -11,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -55,5 +55,8 @@ fun NameDialog(
             ),
             labelText = "이름 (필수)"
         )
+        if (name.trim().length > 12) {
+            CommonText("전체 이름 · ${name.trim()}", textSize = 14f)
+        }
     }
 }
