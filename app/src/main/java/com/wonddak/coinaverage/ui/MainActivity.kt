@@ -6,18 +6,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
@@ -66,6 +70,7 @@ import com.wonddak.coinaverage.ui.main.AdvertView
 import com.wonddak.coinaverage.ui.main.BackOnPressedExitApp
 import com.wonddak.coinaverage.ui.main.DrawerView
 import com.wonddak.coinaverage.ui.main.TopAppBarView
+import com.wonddak.coinaverage.ui.theme.MATCH1
 import com.wonddak.coinaverage.ui.theme.MATCH2
 import com.wonddak.coinaverage.ui.view.CoinListView
 import com.wonddak.coinaverage.ui.view.GraphView
@@ -244,16 +249,33 @@ class MainActivity : ComponentActivity() {
                             contentWindowInsets = WindowInsets.safeDrawing,
                             snackbarHost = { SnackbarHost(snackbarHostState) },
                             topBar = {
-                                if (!compactInput) TopAppBarView(
-                                    title = title,
-                                    showAdd = route == Const.Nav.Main || route == Const.Nav.List,
-                                    openDrawer = {
-                                        scope.launch {
-                                            drawerState.open()
+                                Column(
+                                    Modifier.background(MATCH1).windowInsetsPadding(
+                                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                                    )
+                                ) {
+                                    if (!adFree && !panes.short) {
+                                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                            if (maxWidth >= 320.dp) {
+                                                // Keep the same banner while typing, without taking input space.
+                                                AdvertView(
+                                                    if (keyboard > 0) Modifier.height(0.dp).clipToBounds()
+                                                    else Modifier.padding(bottom = 12.dp).height(50.dp)
+                                                )
+                                            }
                                         }
                                     }
-                                ) {
-                                    showAddDialog = true
+                                    if (!compactInput) TopAppBarView(
+                                        title = title,
+                                        showAdd = route == Const.Nav.Main || route == Const.Nav.List,
+                                        openDrawer = {
+                                            scope.launch {
+                                                drawerState.open()
+                                            }
+                                        }
+                                    ) {
+                                        showAddDialog = true
+                                    }
                                 }
                             },
                         ) { padding ->
@@ -263,14 +285,6 @@ class MainActivity : ComponentActivity() {
                                     .padding(padding)
                                     .consumeWindowInsets(padding)
                             ) {
-                                if (!adFree) {
-                                    // Keep the ad mounted while the landscape keyboard is visible.
-                                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                        if (maxWidth >= 320.dp) {
-                                            AdvertView(if (compactInput) Modifier.height(0.dp).clipToBounds() else Modifier)
-                                        }
-                                    }
-                                }
                                 NavHost(
                                     navController = navController,
                                     startDestination = Const.Nav.Main
