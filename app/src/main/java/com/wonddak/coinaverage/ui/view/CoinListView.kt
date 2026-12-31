@@ -1,6 +1,5 @@
 package com.wonddak.coinaverage.ui.view
 
-import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -30,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -60,7 +58,6 @@ fun CoinListView(
 ) {
     val dec by viewModel.dec.collectAsState()
     val totalCoinList by viewModel.totalCoinList.collectAsState()
-    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -92,14 +89,7 @@ fun CoinListView(
                     clickLongItem = { name, isStock ->
                         viewModel.updateCoin(item.getCoinId(), name, isStock)
                     },
-                    deleteRequest = {
-                        if (totalCoinList.size <= 1) {
-                            Toast.makeText(context, "최소 하나는 존재해야 합니다.", Toast.LENGTH_SHORT).show()
-                            return@CoinListItem false
-                        } else {
-                            return@CoinListItem true
-                        }
-                    },
+                    canDelete = totalCoinList.size > 1,
                     deleteItem = {
                         viewModel.deleteCoin(item.getCoinId())
                     }
@@ -116,7 +106,7 @@ private fun CoinListItem(
     dec: String,
     clickItem: () -> Unit,
     clickLongItem: (name: String, isStock: Boolean) -> Unit,
-    deleteRequest: () -> Boolean,
+    canDelete: Boolean,
     deleteItem: () -> Unit,
     active: Boolean = false
 ) {
@@ -150,14 +140,15 @@ private fun CoinListItem(
                 TextButton(onClick = { showNameEditDialog = true }) {
                     CommonText("수정", color = MATCH2)
                 }
-                IconButton(onClick = { showDeleteDialog = deleteRequest() }) {
+                IconButton(enabled = canDelete, onClick = { showDeleteDialog = true }) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_baseline_clear_24),
+                        painter = painterResource(id = R.drawable.baseline_delete_24),
                         contentDescription = "${item.coinInfo.coinName} 삭제",
-                        tint = MATCH2
+                        tint = if (canDelete) MATCH2 else MATCH2.copy(alpha = 0.38f)
                     )
                 }
             }
+            if (!canDelete) CommonText("종목은 하나 이상 필요합니다.", color = MATCH2, textSize = 13f)
             MainInfoRow(section = "총 매수 금액", info = item.getTotalPriceSum().toFormat(dec, "원"), color = MATCH2)
             MainInfoRow(
                 section = "총 매수량",
@@ -197,6 +188,6 @@ private fun ItemPreview() {
             listOf(CoinDetail(null, 1, "0.5".toBigDecimal(), "2.5".toBigDecimal()))
         ),
         dec = Const.DecFormat.Two.dec,
-        {}, { _, _ -> }, { return@CoinListItem true }, {}
+        {}, { _, _ -> }, true, {}
     )
 }

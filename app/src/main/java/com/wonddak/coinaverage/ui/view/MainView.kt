@@ -1,6 +1,5 @@
 package com.wonddak.coinaverage.ui.view
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -102,7 +100,6 @@ private fun MainContent(
     actionItemUpdatePrice: (detailId: Int, price: BigDecimal) -> Unit,
     actionItemUpdateCount: (detailId: Int, count: BigDecimal) -> Unit,
 ) {
-    val context = LocalContext.current
     val listState = rememberLazyGridState()
     val focus = LocalFocusManager.current
     var showTrade by rememberSaveable(item.coinInfo.coinId) { mutableStateOf(false) }
@@ -167,14 +164,8 @@ private fun MainContent(
                             actionReset = {
                                 actionItemReset(detailItem.id!!)
                             },
-                            actionDelete = {
-                                if (list.size > 1) {
-                                    actionItemDelete(detailItem.id!!)
-                                } else {
-                                    Toast.makeText(context, "최소 하나는 존재해야합니다.", Toast.LENGTH_SHORT)
-                                        .show()
-                                }
-                            },
+                            canDelete = list.size > 1,
+                            actionDelete = { actionItemDelete(detailItem.id!!) },
                             updatePrice = { actionItemUpdatePrice(detailItem.id!!, it) },
                             updateCount = { actionItemUpdateCount(detailItem.id!!, it) },
                             onFocus = {

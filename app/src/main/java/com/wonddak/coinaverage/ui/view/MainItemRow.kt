@@ -57,6 +57,7 @@ internal fun MainItemRow(
     leftImeAction: ImeAction,
     rightImeAction: ImeAction,
     onFocus: () -> Unit,
+    canDelete: Boolean = true,
     actionReset: () -> Unit,
     actionDelete: () -> Unit,
     updatePrice: (price: BigDecimal) -> Unit,
@@ -118,7 +119,7 @@ internal fun MainItemRow(
                         info = cost,
                         color = MATCH2
                     )
-                    RecordActions(position, onReset = {
+                    RecordActions(position, canDelete, onReset = {
                         focusManager.clearFocus()
                         resetting = true
                     }, onDelete = {
@@ -216,7 +217,7 @@ internal fun MainItemRow(
 }
 
 @Composable
-private fun RecordActions(position: Int, onReset: () -> Unit, onDelete: () -> Unit) {
+private fun RecordActions(position: Int, canDelete: Boolean, onReset: () -> Unit, onDelete: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -231,7 +232,8 @@ private fun RecordActions(position: Int, onReset: () -> Unit, onDelete: () -> Un
                 }
             )
             DropdownMenuItem(
-                text = { CommonText("행 삭제", color = MATCH2) },
+                enabled = canDelete,
+                text = { CommonText(if (canDelete) "행 삭제" else "마지막 행은 유지됩니다", color = MATCH2) },
                 onClick = {
                     expanded = false
                     onDelete()
