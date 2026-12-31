@@ -8,14 +8,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -41,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -255,15 +251,11 @@ class MainActivity : ComponentActivity() {
                                     )
                                 ) {
                                     if (!adFree && !panes.short) {
-                                        BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                            if (maxWidth >= 320.dp) {
-                                                // Keep the same banner while typing, without taking input space.
-                                                AdvertView(
-                                                    if (keyboard > 0) Modifier.height(0.dp).clipToBounds()
-                                                    else Modifier.padding(bottom = 12.dp).height(50.dp)
-                                                )
-                                            }
-                                        }
+                                        AdvertView(
+                                            paneHeight = LocalWindowInfo.current.containerDpSize.height -
+                                                panes.primary.calculateBottomPadding(),
+                                            keyboardVisible = keyboard > 0
+                                        )
                                     }
                                     if (!compactInput) TopAppBarView(
                                         title = title,

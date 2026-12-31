@@ -1,14 +1,20 @@
 package com.wonddak.coinaverage.ui.main
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdRequest
@@ -16,30 +22,46 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.wonddak.coinaverage.R
 
+internal enum class BannerMode { Hidden, Fixed, Adaptive }
+
+internal fun bannerMode(width: Dp, height: Dp): BannerMode = when {
+    width < 320.dp || height < 480.dp -> BannerMode.Hidden
+    width < 360.dp || height < 680.dp -> BannerMode.Fixed
+    else -> BannerMode.Adaptive
+}
+
 @Composable
-fun AdvertView(modifier: Modifier = Modifier) {
-    val isInEditMode = LocalInspectionMode.current
-    if (isInEditMode) {
-        Text(
-            modifier = modifier
-                .fillMaxWidth()
-                .background(Color.Red)
-                .padding(horizontal = 2.dp, vertical = 6.dp),
-            textAlign = TextAlign.Center,
-            color = Color.White,
-            text = "Advert Here",
-        )
-    } else {
-        AndroidView(
-            modifier = modifier.fillMaxWidth(),
-            factory = { context ->
-                AdView(context).apply {
-                    setAdSize(AdSize.BANNER)
-                    adUnitId = context.getString(R.string.banner_ad_unit_id)
-                    loadAd(AdRequest.Builder().build())
-                }
-            },
-            onRelease = { it.destroy() },
-        )
+internal fun AdvertView(paneHeight: Dp, keyboardVisible: Boolean) {
+    if (LocalInspectionMode.current) return
+    // Keep the same AdView when the keyboard opens, without reserving input space.
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth().then(
+            if (keyboardVisible) Modifier.height(0.dp).clipToBounds() else Modifier
+        ),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        val mode = bannerMode(maxWidth, paneHeight)
+        if (mode == BannerMode.Hidden) return@BoxWithConstraints
+        val context = LocalContext.current
+        val width = maxWidth.value.toInt()
+        val orientation = LocalConfiguration.current.orientation
+        val size = remember(context, mode, width, paneHeight, orientation) {
+            if (mode == BannerMode.Fixed) AdSize.BANNER
+            else AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, width)
+                .takeIf { it.height > 0 && it.width in 1..width } ?: AdSize.BANNER
+        }
+        key(size.width, size.height, mode) {
+            AndroidView(
+                modifier = Modifier.padding(bottom = 12.dp).size(size.width.dp, size.height.dp),
+                factory = { viewContext ->
+                    AdView(viewContext).apply {
+                        setAdSize(size)
+                        adUnitId = viewContext.getString(R.string.banner_ad_unit_id)
+                        loadAd(AdRequest.Builder().build())
+                    }
+                },
+                onRelease = { it.destroy() }
+            )
+        }
     }
 }
