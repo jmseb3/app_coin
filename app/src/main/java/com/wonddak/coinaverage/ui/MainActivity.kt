@@ -6,14 +6,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
@@ -35,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -202,7 +207,17 @@ class MainActivity : ComponentActivity() {
                         delay(rewardEnd - System.currentTimeMillis())
                         adFree = false
                     }
+                    val panes = rememberPanes(this@MainActivity, route == Const.Nav.Main)
+                    val focus = LocalFocusManager.current
+                    panes.secondary?.let { inset ->
+                        Box(Modifier.fillMaxSize().padding(inset).consumeWindowInsets(inset).safeDrawingPadding()) {
+                            CoinListView(viewModel, selected?.coinInfo?.coinId) {
+                                focus.clearFocus()
+                            }
+                        }
+                    }
                     ModalNavigationDrawer(
+                        modifier = Modifier.padding(panes.primary).consumeWindowInsets(panes.primary),
                         drawerState = drawerState,
                         drawerContent = {
                             DrawerView(
@@ -219,8 +234,11 @@ class MainActivity : ComponentActivity() {
                                 })
                         }
                     ) {
-                        val compactInput = LocalWindowInfo.current.containerDpSize.height < 480.dp &&
-                            WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                        val density = LocalDensity.current
+                        val keyboard = WindowInsets.ime.getBottom(density)
+                        val available = LocalWindowInfo.current.containerDpSize.height -
+                            with(density) { keyboard.toDp() }
+                        val compactInput = keyboard > 0 && (panes.short || available < 420.dp * density.fontScale)
                         Scaffold(
                             containerColor = MATCH2,
                             contentWindowInsets = WindowInsets.safeDrawing,
@@ -247,7 +265,11 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 if (!adFree) {
                                     // Keep the ad mounted while the landscape keyboard is visible.
-                                    AdvertView(if (compactInput) Modifier.height(0.dp).clipToBounds() else Modifier)
+                                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                        if (maxWidth >= 320.dp) {
+                                            AdvertView(if (compactInput) Modifier.height(0.dp).clipToBounds() else Modifier)
+                                        }
+                                    }
                                 }
                                 NavHost(
                                     navController = navController,

@@ -61,6 +61,7 @@ kotlin {
 dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.window)
 
     implementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(platform(libs.androidx.compose.bom))
