@@ -26,7 +26,7 @@ internal enum class BannerMode { Hidden, Fixed, Adaptive }
 
 internal fun bannerMode(width: Dp, height: Dp): BannerMode = when {
     width < 320.dp || height < 480.dp -> BannerMode.Hidden
-    width < 360.dp || height < 680.dp -> BannerMode.Fixed
+    width < 600.dp -> BannerMode.Fixed
     else -> BannerMode.Adaptive
 }
 

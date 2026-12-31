@@ -14,15 +14,15 @@ class BannerModeTest {
     }
 
     @Test
-    fun keepFixedSizeForNarrowOrShortPanes() {
+    fun keepFixedSizeBelow600dp() {
         assertEquals(BannerMode.Fixed, bannerMode(320.dp, 480.dp))
-        assertEquals(BannerMode.Fixed, bannerMode(359.dp, 800.dp))
-        assertEquals(BannerMode.Fixed, bannerMode(720.dp, 679.dp))
+        assertEquals(BannerMode.Fixed, bannerMode(390.dp, 844.dp))
+        assertEquals(BannerMode.Fixed, bannerMode(599.dp, 800.dp))
     }
 
     @Test
-    fun useAdaptiveSizeForPhonesAndLargerPanes() {
-        assertEquals(BannerMode.Adaptive, bannerMode(360.dp, 680.dp))
+    fun useAdaptiveSizeFrom600dp() {
+        assertEquals(BannerMode.Adaptive, bannerMode(600.dp, 480.dp))
         assertEquals(BannerMode.Adaptive, bannerMode(840.dp, 800.dp))
     }
 }
