@@ -10,6 +10,19 @@ import java.math.BigDecimal
 
 class CoinCalculationTest {
     @Test
+    fun incompleteRowsDoNotDiluteAverage() {
+        val coin = CoinInfoAndCoinDetail(CoinInfo(1, "BTC"), listOf(
+            CoinDetail(1, 1, "123456.78".toBigDecimal(), 1000.toBigDecimal()),
+            CoinDetail(2, 1, coinCount = 1000.toBigDecimal()),
+            CoinDetail(3, 1, coinPrice = 20.toBigDecimal())
+        ))
+        assertEquals(1000.toBigDecimal(), coin.getAllCount())
+        assertEquals("123456780.00".toBigDecimal(), coin.getTotalPriceSum())
+        assertEquals("123456.78".toBigDecimal(), coin.getAvg())
+        assertNull(coin.holding())
+    }
+
+    @Test
     fun averageIsZeroWhenTotalCountIsZero() {
         val coin = CoinInfoAndCoinDetail(
             CoinInfo(1, "Coin"),

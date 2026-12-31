@@ -11,10 +11,16 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
 
-fun CoinInfoAndCoinDetail.getTotalPriceSum(): BigDecimal =
-    coinDetailList.sumOf { it.coinPrice * it.coinCount }
+internal val CoinDetail.complete: Boolean
+    get() = coinPrice.signum() > 0 && coinCount.signum() > 0
 
-fun CoinInfoAndCoinDetail.getAllCount(): BigDecimal = coinDetailList.sumOf { it.coinCount }
+internal val CoinDetail.incomplete: Boolean
+    get() = !complete && (coinPrice.signum() != 0 || coinCount.signum() != 0)
+
+fun CoinInfoAndCoinDetail.getTotalPriceSum(): BigDecimal =
+    coinDetailList.filter { it.complete }.sumOf { it.coinPrice * it.coinCount }
+
+fun CoinInfoAndCoinDetail.getAllCount(): BigDecimal = coinDetailList.filter { it.complete }.sumOf { it.coinCount }
 
 fun CoinInfoAndCoinDetail.getAvg(): BigDecimal {
     val count = getAllCount()

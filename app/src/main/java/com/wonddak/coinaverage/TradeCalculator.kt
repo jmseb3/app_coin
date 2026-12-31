@@ -39,13 +39,7 @@ internal data class Sale(
 )
 
 internal fun CoinInfoAndCoinDetail.holding(): Holding? {
-    var cost = BigDecimal.ZERO
-    var quantity = BigDecimal.ZERO
-    for (row in coinDetailList) {
-        if (row.coinPrice.signum() == 0 && row.coinCount.signum() == 0) continue
-        if (row.coinPrice.signum() <= 0 || row.coinCount.signum() <= 0) return null
-        cost += row.coinPrice * row.coinCount
-        quantity += row.coinCount
-    }
-    return if (quantity.signum() > 0) Holding(cost, quantity) else null
+    if (coinDetailList.any { it.incomplete }) return null
+    val quantity = getAllCount()
+    return if (quantity.signum() > 0) Holding(getTotalPriceSum(), quantity) else null
 }

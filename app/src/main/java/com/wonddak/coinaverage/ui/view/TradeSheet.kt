@@ -1,5 +1,6 @@
 package com.wonddak.coinaverage.ui.view
 
+import com.wonddak.coinaverage.incomplete
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -53,7 +54,9 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
         ) {
             Text(item.coinInfo.coinName, style = MaterialTheme.typography.titleLarge)
             if (holding == null) {
-                Text("매수가와 매수량을 모두 입력해 주세요. 사용하지 않는 행은 두 칸 모두 비워 두세요.")
+                val index = item.coinDetailList.indexOfFirst { it.incomplete }
+                Text(if (index >= 0) "${index + 1}차 매수는 합계에서 제외됐어요. 두 칸을 모두 채우거나 비운 뒤 다시 계산해 주세요."
+                    else "매수가와 매수량을 모두 입력해 주세요.")
                 TextButton(onClick = close) { Text("매수 기록으로 돌아가기") }
                 return@Column
             }
