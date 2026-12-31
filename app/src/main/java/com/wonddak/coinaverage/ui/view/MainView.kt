@@ -184,7 +184,7 @@ private fun MainContent(
                                 actionItemReset(detailItem.id!!)
                             },
                             canDelete = list.size > 1,
-                            unit = if (item.coinInfo.isStock) "주" else "개",
+                            stock = item.coinInfo.isStock,
                             focusPrice = pendingRow == it,
                             onFocusRequested = { pendingRow = null },
                             actionDelete = { actionItemDelete(detailItem.id!!) },

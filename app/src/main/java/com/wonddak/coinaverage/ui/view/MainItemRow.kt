@@ -67,9 +67,9 @@ internal fun MainItemRow(
     leftImeAction: ImeAction,
     rightImeAction: ImeAction,
     onFocus: () -> Unit,
-    applyAmount: ((BigDecimal, BigDecimal) -> Unit)? = null,
+    applyAmount: (BigDecimal, BigDecimal) -> Unit,
     canDelete: Boolean = true,
-    unit: String = "개",
+    stock: Boolean = false,
     focusPrice: Boolean = false,
     onFocusRequested: () -> Unit = {},
     actionReset: () -> Unit,
@@ -77,6 +77,7 @@ internal fun MainItemRow(
     updatePrice: (price: BigDecimal) -> Unit,
     updateCount: (count: BigDecimal) -> Unit
 ) {
+    val unit = if (stock) "주" else "개"
     val focusManager = LocalFocusManager.current
     val priceFocus = remember { FocusRequester() }
     val countFocus = remember { FocusRequester() }
@@ -103,8 +104,8 @@ internal fun MainItemRow(
     var priceError by remember { mutableStateOf(false) }
     var countError by remember { mutableStateOf(false) }
     var amountEntry by rememberSaveable(item.id) { mutableStateOf(false) }
-    if (amountEntry && applyAmount != null) {
-        AmountSheet(position, unit == "주", price.text, close = { amountEntry = false }) { value, quantity ->
+    if (amountEntry) {
+        AmountSheet(position, stock, price.text, close = { amountEntry = false }) { value, quantity ->
             price = TextFieldValue(value.toPlainString())
             count = TextFieldValue(quantity.stripTrailingZeros().toPlainString())
             priceError = false

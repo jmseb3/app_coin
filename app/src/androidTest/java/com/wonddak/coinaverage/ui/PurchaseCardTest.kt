@@ -25,6 +25,7 @@ class PurchaseCardTest {
                 item = CoinDetail(1, 1), position = 1, dec = "#,##0.00",
                 leftImeAction = ImeAction.Next, rightImeAction = ImeAction.Done,
                 canDelete = false, onFocus = {}, actionReset = {}, actionDelete = {},
+                applyAmount = { _, _ -> },
                 updatePrice = { writes.add(it.toPlainString()) }, updateCount = {}
             )
         }
@@ -52,6 +53,7 @@ class PurchaseCardTest {
                 onFocus = {},
                 actionReset = { actions.add("reset") },
                 actionDelete = { actions.add("delete") },
+                applyAmount = { _, _ -> },
                 updatePrice = {},
                 updateCount = {}
             )
