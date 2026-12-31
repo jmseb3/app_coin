@@ -101,6 +101,7 @@ private fun MainContent(
     actionItemUpdateCount: (detailId: Int, count: BigDecimal) -> Unit,
 ) {
     val listState = rememberLazyGridState()
+    var pendingRow by remember(item.getCoinId()) { mutableStateOf<Int?>(null) }
     val focus = LocalFocusManager.current
     var showTrade by rememberSaveable(item.coinInfo.coinId) { mutableStateOf(false) }
     if (showTrade) TradeSheet(item) { showTrade = false }
@@ -127,6 +128,12 @@ private fun MainContent(
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val wide = maxWidth >= 660.dp * scale
             val compact = maxHeight < 300.dp * scale
+            LaunchedEffect(item.coinDetailList.size, pendingRow) {
+                val target = pendingRow ?: return@LaunchedEffect
+                if (target in item.coinDetailList.indices) {
+                    listState.scrollToItem(target + if (compact) 1 else 0)
+                }
+            }
             LaunchedEffect(compact) {
                 // When the summary moves into the grid, keep its top visible after resizing.
                 if (compact && listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset == 0) {
@@ -165,6 +172,9 @@ private fun MainContent(
                                 actionItemReset(detailItem.id!!)
                             },
                             canDelete = list.size > 1,
+                            unit = if (item.coinInfo.isStock) "주" else "개",
+                            focusPrice = pendingRow == it,
+                            onFocusRequested = { pendingRow = null },
                             actionDelete = { actionItemDelete(detailItem.id!!) },
                             updatePrice = { actionItemUpdatePrice(detailItem.id!!, it) },
                             updateCount = { actionItemUpdateCount(detailItem.id!!, it) },
@@ -180,7 +190,12 @@ private fun MainContent(
         }
         if (compactInput) return@Column
         PurchaseActions(
-            onAdd = actionAdd,
+            onAdd = {
+                if (pendingRow == null) {
+                    pendingRow = item.coinDetailList.size
+                    actionAdd()
+                }
+            },
             onTrade = {
                 focus.clearFocus()
                 showTrade = true

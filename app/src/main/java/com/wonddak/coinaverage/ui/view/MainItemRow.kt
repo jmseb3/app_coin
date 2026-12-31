@@ -1,5 +1,14 @@
 package com.wonddak.coinaverage.ui.view
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,12 +67,19 @@ internal fun MainItemRow(
     rightImeAction: ImeAction,
     onFocus: () -> Unit,
     canDelete: Boolean = true,
+    unit: String = "개",
+    focusPrice: Boolean = false,
+    onFocusRequested: () -> Unit = {},
     actionReset: () -> Unit,
     actionDelete: () -> Unit,
     updatePrice: (price: BigDecimal) -> Unit,
     updateCount: (count: BigDecimal) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
+    val priceFocus = remember { FocusRequester() }
+    val priceArea = remember { BringIntoViewRequester() }
+    val countArea = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
 
     var price by rememberSaveable(item.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(item.getPriceString()))
@@ -133,6 +149,12 @@ internal fun MainItemRow(
                     else -> null
                 }
                 if (warning != null) CommonText(warning, color = MaterialTheme.colorScheme.error, textSize = 13f)
+                LaunchedEffect(focusPrice) {
+                    if (focusPrice) {
+                        priceFocus.requestFocus()
+                        onFocusRequested()
+                    }
+                }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -142,9 +164,13 @@ internal fun MainItemRow(
                     CommonTextField(
                         modifier = Modifier
                             .width(fieldWidth)
+                            .focusRequester(priceFocus)
+                            .bringIntoViewRequester(priceArea)
+                            .semantics { contentDescription = "${position}차 매수가, 원" }
                             .onFocusChanged { focusState ->
                                 if (focusState.isFocused) {
                                     onFocus()
+                                    scope.launch { priceArea.bringIntoView() }
                                     val text = price.text
                                     price = price.copy(selection = TextRange(0, text.length))
                                 }
@@ -177,9 +203,12 @@ internal fun MainItemRow(
                     CommonTextField(
                         modifier = Modifier
                             .width(fieldWidth)
+                            .bringIntoViewRequester(countArea)
+                            .semantics { contentDescription = "${position}차 매수량, $unit" }
                             .onFocusChanged { focusState ->
                                 if (focusState.isFocused) {
                                     onFocus()
+                                    scope.launch { countArea.bringIntoView() }
                                     val text = count.text
                                     count = count.copy(selection = TextRange(0, text.length))
                                 }
