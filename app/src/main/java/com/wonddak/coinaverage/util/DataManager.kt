@@ -82,21 +82,23 @@ class DataManager(
         )
     }
 
-    fun import(
-        fileUri: Uri,
-        fail: () -> Unit = {},
-        success: () -> Unit = {}
+    internal suspend fun preview(uri: Uri): SimpleData = withContext(Dispatchers.IO) {
+        val stream = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Unable to open backup")
+        parseBackup(stream.bufferedReader().use { it.readText() })
+    }
+
+    internal fun import(
+        backup: SimpleData,
+        fail: () -> Unit,
+        success: () -> Unit
     ) {
         CoroutineScope(Dispatchers.Main).launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val stream = context.contentResolver.openInputStream(fileUri)
-                        ?: throw IOException("Unable to open backup file for reading")
-                    val json = stream.bufferedReader().use { it.readText() }
-                    val data = Json.decodeFromString<SimpleData>(json).data
                     val dao = db.dbDao()
                     db.runInTransaction {
-                        data.forEach { info ->
+                        backup.data.forEach { info ->
                             val id = dao.insertCoinInfoData(CoinInfo(null, info.name, info.isStock)).toInt()
                             info.detail.forEach { detail ->
                                 dao.insertCoinDetailData(detail.toEntity(id))
@@ -113,6 +115,24 @@ class DataManager(
         }
     }
 
+}
+
+internal fun parseBackup(json: String): DataManager.SimpleData {
+    val backup = Json.decodeFromString<DataManager.SimpleData>(json)
+    require(backup.data.isNotEmpty())
+    backup.data.forEach { coin ->
+        require(coin.name.isNotBlank())
+        coin.detail.forEach { detail ->
+            val value = detail.toEntity(0)
+            require(value.coinPrice.signum() >= 0 && value.coinCount.signum() >= 0)
+        }
+    }
+    return backup
+}
+
+internal fun DataManager.SimpleData.duplicateCount(existing: List<String>): Int {
+    val names = existing.mapTo(mutableSetOf()) { it.trim() }
+    return data.count { !names.add(it.name.trim()) }
 }
 
 internal fun backupJson(coins: List<CoinInfoAndCoinDetail>) = buildJsonObject {

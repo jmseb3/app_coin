@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.wonddak.coinaverage.ui.dialog.ConfirmDialog
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,7 +64,7 @@ fun SettingView(
             .verticalScroll(rememberScrollState())
     ) {
         SectionOption(viewModel)
-        SectionData()
+        SectionData(viewModel)
         SectionEtc(rewardEnd, showReward)
     }
 }
@@ -128,7 +127,7 @@ private fun SectionOption(
 }
 
 @Composable
-private fun SectionData() {
+private fun SectionData(viewModel: CoinViewModel) {
     val context = LocalContext.current
     val dataManager = DataManager.getInstance(context)
 
@@ -141,7 +140,7 @@ private fun SectionData() {
             if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
             val fileUri = result.data?.data
             if (fileUri == null) {
-                showToast("에러 발생! 올바른 위치를 지정해주세요.")
+                showToast("저장 위치를 다시 선택해 주세요.")
             } else {
                 dataManager.export(
                     fileUri,
@@ -151,22 +150,19 @@ private fun SectionData() {
                 }
             }
         }
+    val existing by viewModel.totalCoinList.collectAsState()
     var pendingFile by rememberSaveable { mutableStateOf<Uri?>(null) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         pendingFile = it
     }
     pendingFile?.let { uri ->
-        ConfirmDialog(
-            message = "백업한 종목을 현재 목록에 추가할까요? 같은 파일을 다시 불러오면 종목이 중복됩니다.",
-            confirmText = "불러오기",
-            onDismissRequest = { pendingFile = null }
-        ) {
-            dataManager.import(uri, { showToast("백업 파일을 불러오지 못했습니다.") }) {
-                showToast("종목을 추가했습니다.")
-            }
-        }
+        BackupDialog(
+            uri = uri,
+            names = existing.map { it.coinInfo.coinName },
+            onDismiss = { pendingFile = null },
+            retry = { importLauncher.launch(arrayOf("*/*")) }
+        )
     }
-
     SectionView(section = "데이터") {
         SectionRow(
             painter = painterResource(id = R.drawable.baseline_cloud_upload_24),
