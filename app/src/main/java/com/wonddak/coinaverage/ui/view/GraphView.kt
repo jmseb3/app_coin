@@ -1,18 +1,18 @@
 package com.wonddak.coinaverage.ui.view
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +63,9 @@ fun GraphView() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MATCH2),
+            .background(MATCH2)
+            .verticalScroll(rememberScrollState())
+            .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CommonTextField(
@@ -89,7 +91,7 @@ fun GraphView() {
             value = percent,
             onValueChange = { },
             readOnly = true,
-            labelText = title2,
+            labelText = "필요 수익률",
             trailingIcon = {
                 Text(
                     text = "%",
@@ -98,36 +100,27 @@ fun GraphView() {
             },
         )
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier
-                .padding(10.dp)
-                .background(MATCH2)
-                .border(2.dp, MATCH1, RoundedCornerShape(2.dp))
-                .clip(RoundedCornerShape(2.dp))
+        Column(
+            Modifier.padding(top = 10.dp)
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .background(MATCH1)
         ) {
-            items(itemList.size) { name ->
-                Column {
-                    Text(
-                        text = itemList[name],
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MATCH1)
-                            .padding(
-                                PaddingValues(
-                                    horizontal = 0.dp,
-                                    vertical = 3.dp
-                                )
-                            ),
-                        textAlign = TextAlign.Center,
-                        fontFamily = maple
-                    )
-                    HorizontalDivider(
-                        color = MATCH2
-                    )
+            itemList.chunked(2).forEach { pair ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    pair.forEach { cell ->
+                        Text(
+                            text = cell,
+                            modifier = Modifier.weight(1f).padding(6.dp),
+                            textAlign = TextAlign.Center,
+                            fontFamily = maple,
+                            color = MATCH2
+                        )
+                    }
                 }
+                HorizontalDivider(color = MATCH2)
             }
         }
-
     }
 }
