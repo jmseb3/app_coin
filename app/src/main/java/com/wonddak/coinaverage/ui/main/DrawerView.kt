@@ -1,7 +1,11 @@
 package com.wonddak.coinaverage.ui.main
 
+import android.content.ClipboardManager
+import android.content.ClipData
+import androidx.core.net.toUri
+import android.widget.Toast
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -38,8 +42,11 @@ fun DrawerView(
     navigation: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val startActivity = { intent: Intent ->
+    fun open(intent: Intent): Boolean = try {
         context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
     Column(
         modifier = Modifier
@@ -91,25 +98,25 @@ fun DrawerView(
             label = "문의하기",
             res = R.drawable.ic_baseline_email_24
         ) {
-            val email = Intent(Intent.ACTION_SEND).apply {
-                type = "plain/text"
-                val address = arrayOf<String>("jmseb2@gmail.com")
-                putExtra(Intent.EXTRA_EMAIL, address)
-                putExtra(Intent.EXTRA_SUBJECT, "<코인 평단 계산 도우미 관련 문의입니다.>")
-                putExtra(Intent.EXTRA_TEXT, "내용:")
+            val address = "jmseb2@gmail.com"
+            val email = Intent(Intent.ACTION_SENDTO, "mailto:$address".toUri())
+                .putExtra(Intent.EXTRA_SUBJECT, "코인 평단 계산 도우미 문의")
+            if (!open(email)) {
+                context.getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText("문의 이메일", address))
+                Toast.makeText(context, "메일 앱이 없어 문의 주소를 복사했습니다. $address", Toast.LENGTH_LONG).show()
             }
-            startActivity(email)
-
         }
         NavigationDrawerItem(
             label = "평가하기",
             res = R.drawable.ic_baseline_star_24
         ) {
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                addCategory(Intent.CATEGORY_DEFAULT)
-                data = Uri.parse("market://details?id=com.wonddak.coinaverage")
+            val id = context.packageName
+            if (!open(Intent(Intent.ACTION_VIEW, "market://details?id=$id".toUri())) &&
+                !open(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$id".toUri()))
+            ) {
+                Toast.makeText(context, "Play 스토어나 브라우저를 설치한 후 다시 시도해 주세요.", Toast.LENGTH_LONG).show()
             }
-            startActivity(intent)
         }
     }
 }
