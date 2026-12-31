@@ -98,9 +98,9 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
             if (result.resultCode != RESULT_OK) {
                 AlertDialog.Builder(this)
-                    .setPositiveButton("ok") { _, _ ->
-                    }
-                    .setMessage("업데이트가 취소되었습니다..")
+                    .setPositiveButton("확인", null)
+                    .setMessage(if (result.resultCode == RESULT_CANCELED) "업데이트를 취소했습니다."
+                        else "업데이트하지 못했습니다. Play 스토어에서 다시 시도해 주세요.")
                     .show()
             }
         }
@@ -174,18 +174,16 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(viewModel.showUpdateNeed) {
                         if (viewModel.showUpdateNeed) {
                             val result = snackbarHostState.showSnackbar(
-                                "An update has just been downloaded.",
-                                "RESTART",
-                                false,
-                                SnackbarDuration.Indefinite
+                                message = "업데이트 준비가 끝났습니다. 나중에 재시작해도 됩니다.",
+                                actionLabel = "재시작",
+                                withDismissAction = true,
+                                duration = SnackbarDuration.Long
                             )
                             when(result) {
                                 SnackbarResult.ActionPerformed -> {
                                     appUpdateManager.completeUpdate()
                                 }
-                                SnackbarResult.Dismissed -> {
-
-                                }
+                                SnackbarResult.Dismissed -> viewModel.showUpdateNeed = false
                             }
                         }
                     }
