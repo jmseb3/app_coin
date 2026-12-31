@@ -1,5 +1,6 @@
 package com.wonddak.coinaverage.ui.view
 
+import com.wonddak.coinaverage.ui.common.GroupedNumber
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
@@ -159,6 +160,7 @@ private fun NumberField(
         else -> null
     }
     OutlinedTextField(
+        visualTransformation = GroupedNumber,
         value = value,
         onValueChange = update,
         isError = error != null,

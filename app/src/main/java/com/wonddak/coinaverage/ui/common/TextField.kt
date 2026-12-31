@@ -82,6 +82,7 @@ fun CommonTextField(
         modifier = modifier,
         isError = isError,
         singleLine = true,
+        visualTransformation = GroupedNumber,
         value = value,
         onValueChange = onValueChange,
         keyboardOptions = keyboardOptions,
