@@ -13,11 +13,10 @@ internal fun budgetBuy(price: BigDecimal, budget: BigDecimal, stock: Boolean): B
     return BudgetBuy(price, budget, budget.divide(price, if (stock) 0 else 8, RoundingMode.DOWN))
 }
 
-internal data class BuyStep(val buy: BudgetBuy, val holding: Holding) {
-    fun averageChange(initial: Holding): BigDecimal =
-        (holding.average - initial.average).movePointRight(2)
-            .divide(initial.average, 2, RoundingMode.HALF_UP)
-}
+internal data class BuyStep(val buy: BudgetBuy, val holding: Holding)
+
+internal fun Holding.averageChange(initial: Holding): BigDecimal =
+    (average - initial.average).movePointRight(2).divide(initial.average, 2, RoundingMode.HALF_UP)
 
 internal fun splitPlan(
     initial: Holding, total: BigDecimal, first: BigDecimal, gap: BigDecimal,

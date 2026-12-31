@@ -1,5 +1,6 @@
 package com.wonddak.coinaverage.ui.view
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
@@ -27,6 +28,8 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
     val stock = item.coinInfo.isStock
     val unit = if (stock) "주" else "개"
     val holding = remember(item) { item.holding() }
+    val plans = rememberSaveableStateHolder()
+    var planning by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var price by rememberSaveable { mutableStateOf("") }
     var target by rememberSaveable { mutableStateOf("") }
@@ -42,21 +45,35 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(item.coinInfo.coinName, style = MaterialTheme.typography.titleLarge)
-            if (holding == null) {
-                val index = item.coinDetailList.indexOfFirst { it.incomplete }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("기본 계산", "매수 계획").forEachIndexed { i, label ->
+                    val selected = planning == (i == 1)
+                    FilterChip(selected, onClick = {
+                        if (!selected) {
+                            planning = !planning
+                            tab = 0
+                        }
+                    }, label = { Text(label) })
+                }
+            }
+            val incomplete = item.coinDetailList.indexOfFirst { it.incomplete }
+            if (holding == null && (!planning || incomplete >= 0)) {
+                val index = incomplete
                 Text(if (index >= 0) "${index + 1}차 매수는 합계에서 제외됐어요. 두 칸을 모두 채우거나 비운 뒤 다시 계산해 주세요."
                     else "매수가와 매수량을 모두 입력해 주세요.")
                 TextButton(onClick = close) { Text("매수 기록으로 돌아가기") }
                 return@Column
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (holding != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("현재 평단 ${holding.average.fmt()}원")
                 Text("보유 ${holding.quantity.fmt()}$unit")
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val shortLabels = maxWidth < 252.dp * LocalDensity.current.fontScale
                 PrimaryTabRow(selectedTabIndex = tab, containerColor = MATCH1, contentColor = MATCH2) {
-                    listOf("목표 평단", "추가 매수", "매도 손익").forEachIndexed { index, title ->
+                    val titles = if (planning) listOf("예산 역산", "물타기 비교", "분할 매수")
+                        else listOf("목표 평단", "추가 매수", "매도 손익")
+                    titles.forEachIndexed { index, title ->
                         Tab(
                             selected = tab == index,
                             onClick = { tab = index },
@@ -68,7 +85,16 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
                     }
                 }
             }
-            if (tab == 2) {
+            if (planning) {
+                plans.SaveableStateProvider(tab) {
+                    when (tab) {
+                        0 -> BudgetEntry(stock, holding)
+                        1 -> if (holding != null) CompareBuys(holding, stock)
+                            else Text("물타기 비교에는 기존 매수 기록이 필요합니다.")
+                        2 -> SplitPlan(holding ?: Holding(BigDecimal.ZERO, BigDecimal.ZERO), stock)
+                    }
+                }
+            } else if (holding != null && tab == 2) {
                 NumberField("예상 매도가 (원)", sell) { sell = it }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -79,7 +105,7 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
                 }
                 Text("전량 매도 기준 · 빈 수수료는 0% · 세금 제외", style = MaterialTheme.typography.bodySmall)
                 SaleResult(holding, sell, buyFee, sellFee)
-            } else {
+            } else if (holding != null) {
                 NumberField("추가 매수가 (원)", price) { price = it }
                 if (tab == 0) {
                     NumberField("목표 평단가 (원)", target) { target = it }

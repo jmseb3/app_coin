@@ -82,6 +82,7 @@ internal fun BigDecimal.fmt(): String {
 internal fun TradeContainer(close: () -> Unit, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme.copy(
         primary = MATCH2, onPrimary = MATCH1,
+        secondaryContainer = MATCH2, onSecondaryContainer = MATCH1,
         surface = MATCH1, onSurface = MATCH2, onSurfaceVariant = MATCH2,
         outline = MATCH2, outlineVariant = MATCH2.copy(alpha = 0.35f)
     )

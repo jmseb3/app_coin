@@ -24,7 +24,7 @@ class BuyPlanTest {
         assertEquals(listOf("1","4","7"), steps.map { it.buy.quantity.toPlainString() })
         assertEquals(Holding(190000.toBigDecimal(), 22.toBigDecimal()), steps.last().holding)
         assertEquals(0, steps.sumOf { it.buy.remaining }.compareTo(10000.toBigDecimal()))
-        assertEquals("-13.64", steps.last().averageChange(initial).toPlainString())
+        assertEquals("-13.64", steps.last().holding.averageChange(initial).toPlainString())
     }
 
     @Test fun rejectInvalidPricesAndWeights() {
