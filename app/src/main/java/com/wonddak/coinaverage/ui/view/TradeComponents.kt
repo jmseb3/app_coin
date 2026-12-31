@@ -1,19 +1,13 @@
 package com.wonddak.coinaverage.ui.view
 
 import com.wonddak.coinaverage.ui.common.GroupedNumber
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.sp
 import com.wonddak.coinaverage.ui.dialog.PaneDialog
 import com.wonddak.coinaverage.ui.dialog.LocalDialogInsets
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign

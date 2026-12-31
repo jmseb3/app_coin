@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wonddak.coinaverage.Holding
 import com.wonddak.coinaverage.holding
@@ -45,7 +44,7 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(item.coinInfo.coinName, style = MaterialTheme.typography.titleLarge)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("기본 계산", "매수 계획").forEachIndexed { i, label ->
                     val selected = planning == (i == 1)
                     FilterChip(selected, onClick = {
@@ -58,8 +57,7 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
             }
             val incomplete = item.coinDetailList.indexOfFirst { it.incomplete }
             if (holding == null && (!planning || incomplete >= 0)) {
-                val index = incomplete
-                Text(if (index >= 0) "${index + 1}차 매수는 합계에서 제외됐어요. 두 칸을 모두 채우거나 비운 뒤 다시 계산해 주세요."
+                Text(if (incomplete >= 0) "${incomplete + 1}차 매수는 합계에서 제외됐어요. 두 칸을 모두 채우거나 비운 뒤 다시 계산해 주세요."
                     else "매수가와 매수량을 모두 입력해 주세요.")
                 TextButton(onClick = close) { Text("매수 기록으로 돌아가기") }
                 return@Column
@@ -80,7 +78,8 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
                             modifier = Modifier.heightIn(min = 48.dp)
                                 .semantics { contentDescription = title }
                         ) {
-                            Text(if (shortLabels) title.take(2) else title, fontSize = 14.sp)
+                            val short = if (planning && index == 1) "비교" else title.take(2)
+                            Text(if (shortLabels) short else title, fontSize = 14.sp)
                         }
                     }
                 }
