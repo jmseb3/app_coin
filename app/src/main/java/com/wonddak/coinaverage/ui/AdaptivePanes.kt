@@ -16,7 +16,8 @@ import androidx.window.layout.WindowInfoTracker
 internal data class Panes(
     val primary: PaddingValues,
     val secondary: PaddingValues?,
-    val short: Boolean
+    val short: Boolean,
+    val dialogInsets: PaddingValues? = null
 )
 
 @Composable
@@ -50,13 +51,15 @@ internal fun paneInsets(
             Panes(
                 PaddingValues.Absolute(right = width - start),
                 if (calculator) PaddingValues.Absolute(left = end) else null,
-                height < 480.dp
+                height < 480.dp,
+                PaddingValues.Absolute(right = width - start)
             )
         } else {
             Panes(
                 PaddingValues(bottom = height - start),
                 if (calculator) PaddingValues(top = end) else null,
-                start < 480.dp
+                start < 480.dp,
+                PaddingValues(bottom = height - start)
             )
         }
     }

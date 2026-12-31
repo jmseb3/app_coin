@@ -1,5 +1,7 @@
 package com.wonddak.coinaverage.ui.view
 
+import com.wonddak.coinaverage.ui.dialog.PaneDialog
+import com.wonddak.coinaverage.ui.dialog.LocalDialogInsets
 import com.wonddak.coinaverage.incomplete
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -38,15 +40,7 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
     var buyFee by rememberSaveable { mutableStateOf("") }
     var sellFee by rememberSaveable { mutableStateOf("") }
 
-    ModalBottomSheet(
-        onDismissRequest = close,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-        ),
-        containerColor = Color.White,
-        contentColor = MATCH2
-    ) {
+    TradeContainer(close) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp),
@@ -161,3 +155,33 @@ private fun ResultLine(label: String, value: String) {
 
 private fun BigDecimal.fmt(): String =
     DecimalFormat("#,##0.########", DecimalFormatSymbols(Locale.KOREA)).format(this)
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TradeContainer(close: () -> Unit, content: @Composable () -> Unit) {
+    if (LocalDialogInsets.current != null) {
+        PaneDialog(close) {
+            Surface(
+                Modifier.widthIn(max = 640.dp).padding(vertical = 8.dp),
+                color = Color.White,
+                contentColor = MATCH2,
+                shape = MaterialTheme.shapes.large
+            ) {
+                Box(Modifier.padding(top = 16.dp)) { content() }
+            }
+        }
+        return
+    }
+    ModalBottomSheet(
+        onDismissRequest = close,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+        ),
+        containerColor = Color.White,
+        contentColor = MATCH2
+    ) {
+        content()
+    }
+}

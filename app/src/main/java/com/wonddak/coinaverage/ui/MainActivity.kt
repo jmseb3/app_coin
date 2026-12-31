@@ -1,5 +1,7 @@
 package com.wonddak.coinaverage.ui
 
+import com.wonddak.coinaverage.ui.dialog.LocalDialogInsets
+import androidx.compose.runtime.CompositionLocalProvider
 import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
@@ -208,111 +210,113 @@ class MainActivity : ComponentActivity() {
                     }
                     val panes = rememberPanes(this@MainActivity, route == Const.Nav.Main)
                     val focus = LocalFocusManager.current
-                    panes.secondary?.let { inset ->
-                        Box(Modifier.fillMaxSize().padding(inset).consumeWindowInsets(inset).safeDrawingPadding()) {
-                            CoinListView(viewModel, selected?.coinInfo?.coinId) {
-                                focus.clearFocus()
+                    CompositionLocalProvider(LocalDialogInsets provides panes.dialogInsets) {
+                        panes.secondary?.let { inset ->
+                            Box(Modifier.fillMaxSize().padding(inset).consumeWindowInsets(inset).safeDrawingPadding()) {
+                                CoinListView(viewModel, selected?.coinInfo?.coinId) {
+                                    focus.clearFocus()
+                                }
                             }
                         }
-                    }
-                    ModalNavigationDrawer(
-                        modifier = Modifier.padding(panes.primary).consumeWindowInsets(panes.primary),
-                        drawerState = drawerState,
-                        drawerContent = {
-                            DrawerView(
-                                closeDrawer = {
-                                    scope.launch {
-                                        drawerState.close()
+                        ModalNavigationDrawer(
+                            modifier = Modifier.padding(panes.primary).consumeWindowInsets(panes.primary),
+                            drawerState = drawerState,
+                            drawerContent = {
+                                DrawerView(
+                                    closeDrawer = {
+                                        scope.launch {
+                                            drawerState.close()
+                                        }
+                                    },
+                                    navigation = {
+                                        navController.navigate(it) {
+                                            launchSingleTop = true
+                                            popUpTo(Const.Nav.Main)
+                                        }
+                                    })
+                            }
+                        ) {
+                            val density = LocalDensity.current
+                            val keyboard = WindowInsets.ime.getBottom(density)
+                            val available = LocalWindowInfo.current.containerDpSize.height -
+                                with(density) { keyboard.toDp() }
+                            val compactInput = keyboard > 0 && (panes.short || available < 420.dp * density.fontScale)
+                            Scaffold(
+                                containerColor = MATCH2,
+                                contentWindowInsets = WindowInsets.safeDrawing,
+                                snackbarHost = { SnackbarHost(snackbarHostState) },
+                                topBar = {
+                                    Column(
+                                        Modifier.background(MATCH1).windowInsetsPadding(
+                                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                                        )
+                                    ) {
+                                        if (!adFree && !panes.short) {
+                                            AdvertView(
+                                                paneHeight = LocalWindowInfo.current.containerDpSize.height -
+                                                    panes.primary.calculateBottomPadding(),
+                                                keyboardVisible = keyboard > 0
+                                            )
+                                        }
+                                        if (!compactInput) TopAppBarView(
+                                            title = title,
+                                            showAdd = route == Const.Nav.Main || route == Const.Nav.List,
+                                            openDrawer = {
+                                                scope.launch {
+                                                    drawerState.open()
+                                                }
+                                            }
+                                        ) {
+                                            showAddDialog = true
+                                        }
                                     }
                                 },
-                                navigation = {
-                                    navController.navigate(it) {
-                                        launchSingleTop = true
-                                        popUpTo(Const.Nav.Main)
-                                    }
-                                })
-                        }
-                    ) {
-                        val density = LocalDensity.current
-                        val keyboard = WindowInsets.ime.getBottom(density)
-                        val available = LocalWindowInfo.current.containerDpSize.height -
-                            with(density) { keyboard.toDp() }
-                        val compactInput = keyboard > 0 && (panes.short || available < 420.dp * density.fontScale)
-                        Scaffold(
-                            containerColor = MATCH2,
-                            contentWindowInsets = WindowInsets.safeDrawing,
-                            snackbarHost = { SnackbarHost(snackbarHostState) },
-                            topBar = {
+                            ) { padding ->
                                 Column(
-                                    Modifier.background(MATCH1).windowInsetsPadding(
-                                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                                    )
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(padding)
+                                        .consumeWindowInsets(padding)
                                 ) {
-                                    if (!adFree && !panes.short) {
-                                        AdvertView(
-                                            paneHeight = LocalWindowInfo.current.containerDpSize.height -
-                                                panes.primary.calculateBottomPadding(),
-                                            keyboardVisible = keyboard > 0
-                                        )
-                                    }
-                                    if (!compactInput) TopAppBarView(
-                                        title = title,
-                                        showAdd = route == Const.Nav.Main || route == Const.Nav.List,
-                                        openDrawer = {
-                                            scope.launch {
-                                                drawerState.open()
+                                    NavHost(
+                                        navController = navController,
+                                        startDestination = Const.Nav.Main
+                                    ) {
+                                        composable(Const.Nav.Main) {
+                                            BackOnPressedExitApp()
+                                            MainView(viewModel = viewModel, compactInput = compactInput)
+                                        }
+                                        composable(Const.Nav.List) {
+                                            CoinListView(viewModel = viewModel) {
+                                                navController.popBackStack(Const.Nav.Main, false)
                                             }
                                         }
-                                    ) {
-                                        showAddDialog = true
-                                    }
-                                }
-                            },
-                        ) { padding ->
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(padding)
-                                    .consumeWindowInsets(padding)
-                            ) {
-                                NavHost(
-                                    navController = navController,
-                                    startDestination = Const.Nav.Main
-                                ) {
-                                    composable(Const.Nav.Main) {
-                                        BackOnPressedExitApp()
-                                        MainView(viewModel = viewModel, compactInput = compactInput)
-                                    }
-                                    composable(Const.Nav.List) {
-                                        CoinListView(viewModel = viewModel) {
-                                            navController.popBackStack(Const.Nav.Main, false)
+                                        composable(Const.Nav.Chart) {
+                                            GraphView()
                                         }
-                                    }
-                                    composable(Const.Nav.Chart) {
-                                        GraphView()
-                                    }
-                                    composable(Const.Nav.Setting) {
-                                        SettingView(
-                                            rewardEnd = if (adFree) rewardEnd else null,
-                                            viewModel = viewModel
-                                        ) {
-                                            adManager.showRewardAd {
-                                                viewModel.setReward(System.currentTimeMillis())
+                                        composable(Const.Nav.Setting) {
+                                            SettingView(
+                                                rewardEnd = if (adFree) rewardEnd else null,
+                                                viewModel = viewModel
+                                            ) {
+                                                adManager.showRewardAd {
+                                                    viewModel.setReward(System.currentTimeMillis())
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    if (showAddDialog) {
-                        NameDialog(
-                            coinInfoAndCoinDetail = null,
-                            onDismissRequest = { showAddDialog = false },
-                        ) { name, isStock ->
-                            viewModel.insertCoin(name, isStock)
-                            if (route == Const.Nav.List) navController.popBackStack(Const.Nav.Main, false)
+                        if (showAddDialog) {
+                            NameDialog(
+                                coinInfoAndCoinDetail = null,
+                                onDismissRequest = { showAddDialog = false },
+                            ) { name, isStock ->
+                                viewModel.insertCoin(name, isStock)
+                                if (route == Const.Nav.List) navController.popBackStack(Const.Nav.Main, false)
+                            }
                         }
                     }
                 }

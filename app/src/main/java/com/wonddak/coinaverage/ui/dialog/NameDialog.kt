@@ -2,8 +2,6 @@ package com.wonddak.coinaverage.ui.dialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
@@ -35,6 +33,12 @@ fun NameDialog(
     DialogBase(
         onDismissRequest = onDismissRequest,
         title = title,
+        actions = {
+            DialogActions(okText, onDismissRequest, enabled = name.isNotBlank()) {
+                action(name.trim(), isStock)
+                onDismissRequest()
+            }
+        }
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FilterChip(!isStock, { isStock = false }, { Text("코인", color = if (isStock) Color.White else Color.Black) })
@@ -49,26 +53,7 @@ fun NameDialog(
                 keyboardType = KeyboardType.Text,
                 imeAction = ImeAction.Done
             ),
-            labelText = "이름"
+            labelText = "이름 (필수)"
         )
-        Spacer(modifier = Modifier.height(20.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            DialogButton(
-                okText,
-                modifier = Modifier.weight(1f),
-                enabled = name.isNotBlank()
-            ) {
-                action(name.trim(), isStock)
-                onDismissRequest()
-            }
-            DialogButton(
-                "취소",
-                modifier = Modifier.weight(1f)
-            ) {
-                onDismissRequest()
-            }
-        }
     }
 }
