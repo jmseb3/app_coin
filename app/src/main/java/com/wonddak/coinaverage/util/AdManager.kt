@@ -59,7 +59,7 @@ class AdManager(
         val ad = rewardedAd
         if (ad == null) {
             loadRewardAd()
-            Toast.makeText(context, "현재 준비된 광고가 없습니다.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "광고를 준비하고 있습니다. 잠시 후 다시 눌러 주세요.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -74,7 +74,7 @@ class AdManager(
             override fun onAdFailedToShowFullScreenContent(adError: AdError) {
                 isShowing = false
                 Log.e(TAG, adError.toString())
-                Toast.makeText(context, "광고를 표시하지 못했습니다.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "광고를 표시할 수 없습니다. 잠시 후 다시 눌러 주세요.", Toast.LENGTH_SHORT).show()
                 loadRewardAd()
             }
         }

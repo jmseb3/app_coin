@@ -198,12 +198,13 @@ private fun SectionEtc(
     val description = if (rewardEnd == null) {
         "보상형 광고를 시청하면 24시간 동안 배너 광고가 표시되지 않습니다."
     } else {
-        "광고 제거 종료 시간 " + SimpleDateFormat("yyyy-MM-dd HH:mm").format(rewardEnd)
+        val end = SimpleDateFormat("M월 d일 HH:mm", java.util.Locale.KOREA).format(rewardEnd)
+        "$end 까지 배너를 숨깁니다. 다시 시청하면 시청한 시점부터 24시간으로 갱신됩니다."
     }
     SectionView(section = "기타") {
         SectionRow(
             painter = painterResource(id = R.drawable.baseline_ads_click_24),
-            text = "광고 보고 배너 숨기기",
+            text = if (rewardEnd == null) "광고 보고 배너 숨기기" else "배너 숨김 적용 중 · 다시 시청",
             description = description
         ) {
             showReward()
