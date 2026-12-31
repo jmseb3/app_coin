@@ -88,6 +88,18 @@ internal fun MainItemRow(
         mutableStateOf(TextFieldValue(item.getCountString()))
     }
 
+    var editingPrice by remember { mutableStateOf(false) }
+    var editingCount by remember { mutableStateOf(false) }
+    LaunchedEffect(item.coinPrice) {
+        if (!editingPrice && price.text.tradeNumber()?.compareTo(item.coinPrice) != 0) {
+            price = TextFieldValue(item.getPriceString())
+        }
+    }
+    LaunchedEffect(item.coinCount) {
+        if (!editingCount && count.text.tradeNumber()?.compareTo(item.coinCount) != 0) {
+            count = TextFieldValue(item.getCountString())
+        }
+    }
     var priceError by remember { mutableStateOf(false) }
     var countError by remember { mutableStateOf(false) }
     var amountEntry by rememberSaveable(item.id) { mutableStateOf(false) }
@@ -179,6 +191,7 @@ internal fun MainItemRow(
                         modifier = Modifier.width(fieldWidth).focusRequester(priceFocus),
                         label = "매수가",
                         description = "${position}차 매수가, 원",
+                        onEditing = { editingPrice = it },
                         value = price,
                         error = priceError,
                         warning = warning,
@@ -193,6 +206,7 @@ internal fun MainItemRow(
                         modifier = Modifier.width(fieldWidth).focusRequester(countFocus),
                         label = "매수량",
                         description = "${position}차 매수량, $unit",
+                        onEditing = { editingCount = it },
                         value = count,
                         error = countError,
                         warning = warning,
@@ -257,6 +271,7 @@ private fun PurchaseField(
     ime: ImeAction,
     onFocus: () -> Unit,
     next: () -> Unit,
+    onEditing: (Boolean) -> Unit,
     onEdit: (TextFieldValue) -> Unit,
     onError: (Boolean) -> Unit,
     save: (BigDecimal) -> Unit
@@ -277,6 +292,7 @@ private fun PurchaseField(
             .semantics { contentDescription = description }
             .onFocusChanged {
                 focused = it.isFocused
+                onEditing(it.isFocused)
                 if (it.isFocused) {
                     onFocus()
                     onEdit(value.copy(selection = TextRange(0, value.text.length)))

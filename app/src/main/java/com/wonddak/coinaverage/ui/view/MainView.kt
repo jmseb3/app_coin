@@ -1,5 +1,7 @@
 package com.wonddak.coinaverage.ui.view
 
+import androidx.compose.material3.TextButton
+import com.wonddak.coinaverage.viewmodel.PurchaseChange
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.background
@@ -59,6 +61,7 @@ fun MainView(
 ) {
     val nowInfo by viewModel.nowInfo.collectAsState()
     val dec by viewModel.dec.collectAsState()
+    val change by viewModel.lastChange.collectAsState()
     val next by viewModel.next.collectAsState()
 
     nowInfo?.let { item ->
@@ -67,6 +70,8 @@ fun MainView(
             dec,
             next,
             compactInput = compactInput,
+            change = change?.takeIf { it.coinId == item.getCoinId() },
+            undo = viewModel::undo,
             actionAdd = {
                 viewModel.addDetail(item.getCoinId())
             },
@@ -74,17 +79,17 @@ fun MainView(
                 viewModel.resetCoin(item.getCoinId())
             },
             actionItemReset = {
-                viewModel.resetCoinDetail(it)
+                viewModel.updateCoinDetail(item.getCoinId(), it, BigDecimal.ZERO, BigDecimal.ZERO)
             },
             actionItemDelete = {
-                viewModel.deleteCoinDetail(it)
+                viewModel.deleteCoinDetail(item.getCoinId(), it)
             },
-            applyAmount = { id, price, quantity -> viewModel.updateCoinDetail(id, price, quantity) },
+            applyAmount = { id, price, quantity -> viewModel.updateCoinDetail(item.getCoinId(), id, price, quantity) },
             actionItemUpdateCount = { id, count ->
-                viewModel.updateCoinDetailCount(id, count)
+                viewModel.updateCoinDetailCount(item.getCoinId(), id, count)
             },
             actionItemUpdatePrice = { id, price ->
-                viewModel.updateCoinDetailPrice(id, price)
+                viewModel.updateCoinDetailPrice(item.getCoinId(), id, price)
             }
         )
     }
@@ -96,6 +101,8 @@ private fun MainContent(
     dec: String,
     next: Boolean,
     compactInput: Boolean,
+    change: PurchaseChange?,
+    undo: (PurchaseChange) -> Unit,
     actionAdd: () -> Unit,
     actionResetAll: () -> Unit,
     actionItemReset: (detailId: Int) -> Unit,
@@ -195,6 +202,15 @@ private fun MainContent(
             }
         }
         if (compactInput) return@Column
+        if (change != null && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
+            TextButton(onClick = {
+                focus.clearFocus()
+                pendingRow = null
+                undo(change)
+            }) {
+                CommonText("${change.label} · 실행 취소", color = MATCH1)
+            }
+        }
         PurchaseActions(
             onAdd = {
                 if (pendingRow == null) {

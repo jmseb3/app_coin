@@ -15,6 +15,12 @@ interface dbDao {
     @Query("SELECT * FROM CoinInfo")
     fun getAll(): List<CoinInfoAndCoinDetail>
 
+    @Query("SELECT * FROM CoinDetail WHERE coinId = :coinId AND (:rowId IS NULL OR id = :rowId) ORDER BY id")
+    fun purchaseRows(coinId: Int, rowId: Int?): List<CoinDetail>
+
+    @Insert
+    fun restoreRows(rows: List<CoinDetail>)
+
     // 코인정보 관련
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertCoinInfoData(coinInfo: CoinInfo): Long

@@ -126,15 +126,24 @@ class CoinViewModel(
         }
     }
 
+    private val history = PurchaseHistory(db)
+    internal val lastChange: StateFlow<PurchaseChange?> = history.last
+
+    internal fun undo(change: PurchaseChange) {
+        viewModelScope.launch(writes) { history.undo(change) }
+    }
+
     fun addDetail(coinId: Int) {
         viewModelScope.launch(writes) {
-            db.dbDao().insertCoinDetailData(CoinDetail(null, coinId))
+            history.record(coinId, "행 추가") {
+                db.dbDao().insertCoinDetailData(CoinDetail(null, coinId))
+            }
         }
     }
 
     fun resetCoin(coinId: Int) {
         viewModelScope.launch(writes) {
-            db.runInTransaction {
+            history.record(coinId, "전체 초기화") {
                 db.dbDao().clearCoinDetail(coinId)
                 insertEmptyDetails(coinId)
             }
@@ -147,46 +156,35 @@ class CoinViewModel(
         }
     }
 
-    fun updateCoinDetailPrice(
-        coinDetailId: Int,
-        coinPrice: BigDecimal,
-    ) {
+    fun updateCoinDetailPrice(coinId: Int, id: Int, price: BigDecimal) {
         viewModelScope.launch(writes) {
-            db.dbDao()
-                .updateCoinDetailPrice(coinDetailId, coinPrice)
+            history.record(coinId, "매수가 변경", id, typing = true) {
+                db.dbDao().updateCoinDetailPrice(id, price)
+            }
         }
     }
 
-    fun updateCoinDetailCount(
-        coinDetailId: Int,
-        coinCount: BigDecimal,
-    ) {
+    fun updateCoinDetailCount(coinId: Int, id: Int, count: BigDecimal) {
         viewModelScope.launch(writes) {
-            db.dbDao()
-                .updateCoinDetailCount(coinDetailId, coinCount)
+            history.record(coinId, "매수량 변경", id, typing = true) {
+                db.dbDao().updateCoinDetailCount(id, count)
+            }
         }
     }
 
-    fun updateCoinDetail(
-        coinDetailId: Int,
-        coinPrice: BigDecimal,
-        coinCount: BigDecimal
-    ) {
+    fun updateCoinDetail(coinId: Int, id: Int, price: BigDecimal, count: BigDecimal) {
         viewModelScope.launch(writes) {
-            db.dbDao()
-                .updateCoinDetail(coinDetailId, coinPrice, coinCount)
+            history.record(coinId, if (price.signum() == 0) "입력값 초기화" else "금액 입력", id) {
+                db.dbDao().updateCoinDetail(id, price, count)
+            }
         }
     }
 
-    fun resetCoinDetail(
-        coinDetailId: Int,
-    ) = updateCoinDetail(coinDetailId, BigDecimal.ZERO, BigDecimal.ZERO)
-
-    fun deleteCoinDetail(
-        coinDetailId: Int
-    ) {
+    fun deleteCoinDetail(coinId: Int, id: Int) {
         viewModelScope.launch(writes) {
-            db.dbDao().deleteCoinDetailById(coinDetailId)
+            history.record(coinId, "행 삭제") {
+                db.dbDao().deleteCoinDetailById(id)
+            }
         }
     }
 
