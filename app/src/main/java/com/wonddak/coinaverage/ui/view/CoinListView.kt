@@ -1,5 +1,6 @@
 package com.wonddak.coinaverage.ui.view
 
+import com.wonddak.coinaverage.complete
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -58,6 +59,8 @@ fun CoinListView(
 ) {
     val dec by viewModel.dec.collectAsState()
     val totalCoinList by viewModel.totalCoinList.collectAsState()
+    val selected by viewModel.nowInfo.collectAsState()
+    val names = remember(totalCoinList) { totalCoinList.groupingBy { it.coinInfo.coinName }.eachCount() }
 
     Column(
         modifier = Modifier
@@ -81,7 +84,8 @@ fun CoinListView(
                 CoinListItem(
                     item = item,
                     dec = dec,
-                    active = activeId == item.getCoinId(),
+                    active = selected?.coinInfo?.coinId == item.getCoinId(),
+                    duplicate = names.getValue(item.coinInfo.coinName) > 1,
                     clickItem = {
                         viewModel.setId(item.getCoinId())
                         moveToMain()
@@ -108,8 +112,10 @@ private fun CoinListItem(
     clickLongItem: (name: String, isStock: Boolean) -> Unit,
     canDelete: Boolean,
     deleteItem: () -> Unit,
+    duplicate: Boolean = false,
     active: Boolean = false
 ) {
+    val name = item.coinInfo.coinName + if (duplicate) " (#${item.coinInfo.coinId})" else ""
     var showDeleteDialog by remember {
         mutableStateOf(false)
     }
@@ -133,7 +139,7 @@ private fun CoinListItem(
         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CommonText(
-                    text = (if (active) "선택됨 · " else "") + (if (item.coinInfo.isStock) "주식 · " else "코인 · ") + item.coinInfo.coinName,
+                    text = (if (active) "선택됨 · " else "") + (if (item.coinInfo.isStock) "주식 · " else "코인 · ") + name,
                     modifier = Modifier.weight(1f),
                     color = MATCH2
                 )
@@ -143,7 +149,7 @@ private fun CoinListItem(
                 IconButton(enabled = canDelete, onClick = { showDeleteDialog = true }) {
                     Icon(
                         painter = painterResource(id = R.drawable.baseline_delete_24),
-                        contentDescription = "${item.coinInfo.coinName} 삭제",
+                        contentDescription = "$name 삭제",
                         tint = if (canDelete) MATCH2 else MATCH2.copy(alpha = 0.38f)
                     )
                 }
@@ -160,7 +166,8 @@ private fun CoinListItem(
 
     if (showDeleteDialog) {
         ConfirmDialog(
-            message = "‘${item.coinInfo.coinName}’ 종목과 모든 매수 기록을 삭제할까요?",
+            message = "‘$name’ 종목을 삭제할까요?",
+            description = "완료된 매수 ${item.coinDetailList.count { it.complete }}건 · 총 ${item.getTotalPriceSum().toFormat(dec, "원")}\n모든 입력 기록이 함께 삭제됩니다.",
             confirmText = "삭제",
             onDismissRequest = { showDeleteDialog = false }
         ) {
