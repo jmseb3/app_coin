@@ -17,6 +17,7 @@ import com.wonddak.coinaverage.ui.theme.MATCH1
 fun CommonTextField(
     modifier: Modifier = Modifier,
     value: String,
+    isError: Boolean = false,
     onValueChange: (value: String) -> Unit,
     color: Color = MATCH1,
     labelText: String? = null,
@@ -43,6 +44,7 @@ fun CommonTextField(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         enabled = enabled,
+        isError = isError,
         readOnly = readOnly,
         label = {
             if (labelText != null) {

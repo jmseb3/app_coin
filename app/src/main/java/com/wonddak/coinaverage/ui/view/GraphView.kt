@@ -1,5 +1,11 @@
 package com.wonddak.coinaverage.ui.view
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +44,7 @@ import java.text.DecimalFormat
 @Composable
 fun GraphView() {
     val title1 = "손실률"
-    val title2 = "원금 회복에 필요한 수익률"
+    val title2 = "필요 수익률"
     val itemList = listOf(
         title1, title2,
         "3%", "3.09%",
@@ -76,6 +82,7 @@ fun GraphView() {
                 imeAction = ImeAction.Done
             ),
             labelText = title1,
+            isError = input.isNotEmpty() && percent.isEmpty(),
             trailingIcon = {
                 Text(
                     text = "%",
@@ -87,17 +94,13 @@ fun GraphView() {
             Text("손실률은 0% 이상 100% 미만으로 입력해 주세요.", color = MATCH1)
         }
         Spacer(modifier = Modifier.height(5.dp))
-        CommonTextField(
-            value = percent,
-            onValueChange = { },
-            readOnly = true,
-            labelText = "필요 수익률",
-            trailingIcon = {
-                Text(
-                    text = "%",
-                    color = MATCH1
-                )
-            },
+        Text("원금 회복에 필요한 수익률", color = MATCH1)
+        Text(
+            text = if (percent.isEmpty()) "—" else "$percent%",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 24.sp,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
 
         Column(
