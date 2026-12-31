@@ -7,8 +7,15 @@ import com.wonddak.coinaverage.util.DataManager
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
+import com.wonddak.coinaverage.ui.view.tradeInput
 
 class TradeCalculatorTest {
+    @Test fun invalidInputsDoNotProduceResults() {
+        for (input in listOf(".", "-1", "1..3", "1,000", "1e8")) assertNull(input.tradeInput())
+        assertNull("1.2".tradeInput(integer = true))
+        assertEquals("0.01".toBigDecimal(), ".01".tradeInput())
+    }
+
     private val holding = Holding(1000000.toBigDecimal(), 100.toBigDecimal())
 
     @Test fun targetRoundsUpToTradableUnits() {

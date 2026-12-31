@@ -1,5 +1,8 @@
 package com.wonddak.coinaverage.ui.view
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
 import com.wonddak.coinaverage.ui.dialog.PaneDialog
 import com.wonddak.coinaverage.ui.dialog.LocalDialogInsets
 import com.wonddak.coinaverage.incomplete
@@ -58,9 +61,19 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
                 Text("현재 평단 ${holding.average.fmt()}원")
                 Text("보유 ${holding.quantity.fmt()}$unit")
             }
-            PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp, containerColor = Color.White, contentColor = MATCH2) {
-                listOf("목표 평단", "추가 매수", "매도 손익").forEachIndexed { index, title ->
-                    Tab(selected = tab == index, onClick = { tab = index }, text = { Text(title) })
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val shortLabels = maxWidth < 252.dp * LocalDensity.current.fontScale
+                PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.White, contentColor = MATCH2) {
+                    listOf("목표 평단", "추가 매수", "매도 손익").forEachIndexed { index, title ->
+                        Tab(
+                            selected = tab == index,
+                            onClick = { tab = index },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                                .semantics { contentDescription = title }
+                        ) {
+                            Text(if (shortLabels) title.take(2) else title, fontSize = 14.sp)
+                        }
+                    }
                 }
             }
             if (tab == 2) {
@@ -69,8 +82,8 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    NumberField("매수 수수료 (%)", buyFee, Modifier.weight(1f).widthIn(min = 160.dp * LocalDensity.current.fontScale)) { buyFee = it }
-                    NumberField("매도 수수료 (%)", sellFee, Modifier.weight(1f).widthIn(min = 160.dp * LocalDensity.current.fontScale)) { sellFee = it }
+                    NumberField("매수 수수료 (%)", buyFee, Modifier.weight(1f).widthIn(min = 160.dp * LocalDensity.current.fontScale), fee = true) { buyFee = it }
+                    NumberField("매도 수수료 (%)", sellFee, Modifier.weight(1f).widthIn(min = 160.dp * LocalDensity.current.fontScale), fee = true) { sellFee = it }
                 }
                 Text("전량 매도 기준 · 빈 수수료는 0% · 세금 제외", style = MaterialTheme.typography.bodySmall)
                 SaleResult(holding, sell, buyFee, sellFee)
@@ -85,8 +98,8 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
                     if (stock) "추가 매수는 1주 단위 · 수수료 제외" else "추가 매수량은 소수점 8자리까지 · 수수료 제외",
                     style = MaterialTheme.typography.bodySmall
                 )
-                val buy = price.toBigDecimalOrNull()
-                val value = (if (tab == 0) target else count).toBigDecimalOrNull()
+                val buy = price.tradeInput()
+                val value = (if (tab == 0) target else count).tradeInput(integer = tab == 1 && stock)
                 if (buy != null && value != null) {
                     val amount = if (tab == 0) holding.requiredQuantity(buy, value, stock) else value
                     when {
@@ -115,11 +128,10 @@ internal fun TradeSheet(item: CoinInfoAndCoinDetail, close: () -> Unit) {
 
 @Composable
 private fun SaleResult(holding: Holding, sell: String, entry: String, exit: String) {
-    val price = sell.toBigDecimalOrNull() ?: return
-    val buyFee = entry.ifEmpty { "0" }.toBigDecimalOrNull() ?: return
-    val sellFee = exit.ifEmpty { "0" }.toBigDecimalOrNull() ?: return
+    val price = sell.tradeInput() ?: return
+    val buyFee = entry.ifEmpty { "0" }.tradeInput() ?: return
+    val sellFee = exit.ifEmpty { "0" }.tradeInput() ?: return
     if (buyFee >= 100.toBigDecimal() || sellFee >= 100.toBigDecimal()) {
-        Text("수수료율은 100% 미만으로 입력해 주세요.")
         return
     }
     val result = holding.sell(price, buyFee, sellFee)
@@ -132,12 +144,21 @@ private fun SaleResult(holding: Holding, sell: String, entry: String, exit: Stri
 @Composable
 private fun NumberField(
     label: String, value: String, modifier: Modifier = Modifier,
-    integer: Boolean = false, update: (String) -> Unit
+    integer: Boolean = false, fee: Boolean = false, update: (String) -> Unit
 ) {
-    val pattern = remember(integer) { Regex(if (integer) "[0-9]*" else "[0-9]*[.]?[0-9]*") }
+    val number = value.tradeInput(integer)
+    val error = when {
+        value.isEmpty() -> null
+        number == null && integer -> "정수로 입력해 주세요."
+        number == null -> "쉼표 없이 숫자와 소수점 하나만 입력해 주세요."
+        fee && number >= 100.toBigDecimal() -> "수수료는 100% 미만입니다."
+        else -> null
+    }
     OutlinedTextField(
         value = value,
-        onValueChange = { if (pattern.matches(it)) update(it) },
+        onValueChange = update,
+        isError = error != null,
+        supportingText = if (error == null) null else ({ Text(error) }),
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
         label = { Text(label) },
@@ -153,8 +174,14 @@ private fun ResultLine(label: String, value: String) {
     }
 }
 
-private fun BigDecimal.fmt(): String =
-    DecimalFormat("#,##0.########", DecimalFormatSymbols(Locale.KOREA)).format(this)
+private fun BigDecimal.fmt(): String {
+    val display = DecimalFormat("#,##0.########", DecimalFormatSymbols(Locale.KOREA)).format(this)
+    return if (signum() != 0 && (display == "0" || display == "-0")) stripTrailingZeros().toPlainString() else display
+}
+
+private val decimalInput = Regex("[0-9]*[.]?[0-9]*")
+internal fun String.tradeInput(integer: Boolean = false): BigDecimal? =
+    takeIf { decimalInput.matches(it) && (!integer || '.' !in it) }?.toBigDecimalOrNull()
 
 
 @OptIn(ExperimentalMaterial3Api::class)
