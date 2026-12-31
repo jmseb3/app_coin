@@ -2,8 +2,6 @@ package com.wonddak.coinaverage.ui.main
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -15,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Divider
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,7 +43,8 @@ fun DrawerView(
     }
     Column(
         modifier = Modifier
-            .fillMaxWidth(0.7f)
+            .widthIn(max = 360.dp)
+            .fillMaxWidth(0.88f)
             .fillMaxHeight()
             .background(Color.White)
             .systemBarsPadding()
