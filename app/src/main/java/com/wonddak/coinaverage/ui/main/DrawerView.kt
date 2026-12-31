@@ -1,5 +1,9 @@
 package com.wonddak.coinaverage.ui.main
 
+import com.wonddak.coinaverage.ui.theme.MATCH1
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.clickable
 import android.content.ClipboardManager
 import android.content.ClipData
 import androidx.core.net.toUri
@@ -32,12 +36,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.wonddak.coinaverage.Const
 import com.wonddak.coinaverage.R
-import com.wonddak.coinaverage.noRippleClickable
 import com.wonddak.coinaverage.ui.common.CommonText
 import com.wonddak.coinaverage.ui.theme.MATCH2
 
 @Composable
 fun DrawerView(
+    route: String?,
     closeDrawer: () -> Unit,
     navigation: (String) -> Unit
 ) {
@@ -66,13 +70,15 @@ fun DrawerView(
         HorizontalDivider()
         NavigationDrawerItem(
             label = "메인",
+            active = route == Const.Nav.Main,
             res = R.drawable.ic_baseline_home_24
         ) {
             navigation(Const.Nav.Main)
             closeDrawer()
         }
         NavigationDrawerItem(
-            label = "저장 목록",
+            label = "종목 목록",
+            active = route == Const.Nav.List,
             res = R.drawable.ic_baseline_format_list_numbered_24
         ) {
             navigation(Const.Nav.List)
@@ -80,6 +86,7 @@ fun DrawerView(
         }
         NavigationDrawerItem(
             label = "손실 복구율 계산기",
+            active = route == Const.Nav.Chart,
             res = R.drawable.ic_baseline_bar_chart_24
         ) {
             navigation(Const.Nav.Chart)
@@ -88,6 +95,7 @@ fun DrawerView(
         HorizontalDivider()
         NavigationDrawerItem(
             label = "설정",
+            active = route == Const.Nav.Setting,
             res = R.drawable.ic_baseline_settings_24
         ) {
             navigation(Const.Nav.Setting)
@@ -125,12 +133,15 @@ fun DrawerView(
 fun NavigationDrawerItem(
     label: String,
     @DrawableRes res: Int = 0,
+    active: Boolean = false,
     action: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .noRippleClickable {
+            .background(if (active) MATCH1 else Color.Transparent)
+            .semantics { selected = active }
+            .clickable {
                 action()
             }
             .padding(horizontal = 10.dp, vertical = 20.dp),

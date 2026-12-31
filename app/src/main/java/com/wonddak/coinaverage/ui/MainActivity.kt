@@ -193,7 +193,7 @@ class MainActivity : ComponentActivity() {
                     val route = entry?.destination?.route
                     val selected by viewModel.nowInfo.collectAsState()
                     val title = when (route) {
-                        Const.Nav.List -> "내 종목 목록"
+                        Const.Nav.List -> "종목 목록"
                         Const.Nav.Chart -> "손실 복구율 계산기"
                         Const.Nav.Setting -> "설정"
                         else -> selected?.coinInfo?.coinName.orEmpty()
@@ -223,6 +223,7 @@ class MainActivity : ComponentActivity() {
                             drawerState = drawerState,
                             drawerContent = {
                                 DrawerView(
+                                    route = route,
                                     closeDrawer = {
                                         scope.launch {
                                             drawerState.close()

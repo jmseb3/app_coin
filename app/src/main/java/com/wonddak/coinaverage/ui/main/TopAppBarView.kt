@@ -1,5 +1,7 @@
 package com.wonddak.coinaverage.ui.main
 
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.Icons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -42,7 +44,7 @@ fun TopAppBarView(
             AnimatedVisibility(showAdd) {
                 IconButton(onClick = addDialog) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_baseline_open_in_new_24),
+                        imageVector = Icons.Default.Add,
                         contentDescription = "종목 추가",
                         tint = MATCH2
                     )
