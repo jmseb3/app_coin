@@ -1,5 +1,7 @@
 package com.wonddak.coinaverage.ui.dialog
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,8 +38,21 @@ fun FormatDialog(nowFormat: String, onDismissRequest: () -> Unit, action: (Strin
                         colors = RadioButtonDefaults.colors(selectedColor = MATCH1, unselectedColor = MATCH1),
                         modifier = Modifier.padding(end = 12.dp)
                     )
-                    CommonText(if (index == 0) "정수" else "소수점 ${index}자리", modifier = Modifier.weight(1f))
-                    CommonText("1234.5678".toBigDecimal().toFormat(format))
+                    val label = if (index == 0) "정수" else "소수점 ${index}자리"
+                    val example = "1234.5678".toBigDecimal().toFormat(format)
+                    BoxWithConstraints(Modifier.weight(1f)) {
+                        if (maxWidth < 200.dp * LocalDensity.current.fontScale) {
+                            Column {
+                                CommonText(label)
+                                CommonText(example, textSize = 14f)
+                            }
+                        } else {
+                            Row {
+                                CommonText(label, modifier = Modifier.weight(1f))
+                                CommonText(example)
+                            }
+                        }
+                    }
                 }
             }
         }
