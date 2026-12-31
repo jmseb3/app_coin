@@ -1,5 +1,11 @@
 package com.wonddak.coinaverage.ui.view
 
+import com.wonddak.coinaverage.toFormat
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Box
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -41,7 +47,6 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wonddak.coinaverage.R
-import com.wonddak.coinaverage.noRippleClickable
 import com.wonddak.coinaverage.ui.dialog.FormatDialog
 import com.wonddak.coinaverage.ui.theme.MATCH1
 import com.wonddak.coinaverage.ui.theme.MATCH2
@@ -57,15 +62,12 @@ fun SettingView(
     showReward: () -> Unit
 ) {
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MATCH2)
-            .verticalScroll(rememberScrollState())
-    ) {
-        SectionOption(viewModel)
-        SectionData(viewModel)
-        SectionEtc(rewardEnd, showReward)
+    Box(Modifier.fillMaxSize().background(MATCH2), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            SectionOption(viewModel)
+            SectionData(viewModel)
+            SectionEtc(rewardEnd, showReward)
+        }
     }
 }
 
@@ -89,8 +91,8 @@ private fun SectionOption(
     SectionView(section = "옵션") {
         SectionRow(
             painter = painterResource(id = R.drawable.baseline_text_format_24),
-            text = "소수점 표시 형식 변경",
-            description = "앱 내의 보여지는 소수점 자리수를 변경합니다."
+            text = "소수점 표시 형식 · ${"1234.5678".toBigDecimal().toFormat(dec)}",
+            description = "매수 기록과 합계에 적용합니다. 0으로 반올림되는 작은 값은 그대로 표시합니다."
         ) {
             showFormatDialog = true
         }
@@ -98,13 +100,12 @@ private fun SectionOption(
         SectionRow(
             painter = painterResource(id = R.drawable.baseline_filter_center_focus_24),
             text = "입력 후 다음 항목으로 이동",
-            description = "항목 입력 후 커서 이동여부를 변경합니다.",
+            description = "키보드의 다음 키로 매수가와 수량을 차례로 입력합니다.",
+            checked = next,
             otherContent = {
                 Switch(
                     checked = next,
-                    onCheckedChange = {
-                        updateCheck()
-                    },
+                    onCheckedChange = null,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = MATCH1,
                         checkedTrackColor = MATCH2
@@ -238,6 +239,7 @@ fun SectionRow(
     painter: Painter,
     text: String,
     description: String? = null,
+    checked: Boolean? = null,
     otherContent: (@Composable () -> Unit)? = null,
     action: () -> Unit
 ) {
@@ -245,11 +247,12 @@ fun SectionRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(MATCH1)
-            .noRippleClickable {
-                action()
-            }
+            .then(
+                if (checked == null) Modifier.clickable(onClick = action)
+                else Modifier.toggleable(checked, role = Role.Switch) { action() }
+            )
             .heightIn(min = 80.dp)
-            .padding(5.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -262,7 +265,7 @@ fun SectionRow(
             Text(
                 text = text,
                 color = MATCH2,
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = maple
             )
@@ -270,7 +273,7 @@ fun SectionRow(
                 Text(
                     text = description,
                     color = MATCH2,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     fontFamily = maple
                 )
             }
